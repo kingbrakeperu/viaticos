@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es-PE"><head><meta charset="utf-8">
+<title>Cronograma de viaje</title>
+<meta name="claude:search" content="Formulario para celular con el que un vendedor de provincia arma su cronograma de viaje: elige zona, marca en un calendario el día de salida y el de regreso, y la ciudad por día. El último día queda como regreso a Lima. La página pone sola el hospedaje, la alimentación y el pasaje según una tarifa, muestra el total de viáticos y genera un PDF. Encabezado y barra del total en azul marino, centro blanco y detalles rojos. También: hoja de viáticos, programa de viajes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+/* King Brake: azul marino #060c6c, rojo #fe0000 y blanco. Siempre en fondo blanco, también con el celular en modo oscuro */
+:root{color-scheme:only light;--bg:#fff;--ink:#0b0f3a;--soft:#555a7d;--line:#cdd0e4;--navy:#060c6c;--rojo:#fe0000;--boton:#e60000;--blue:#060c6c;--link:#060c6c;--tint:#e8e9f6;--red:#c40000}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Overpass,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+.in{max-width:620px;margin:0 auto;padding-inline:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:8px 14px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 2px var(--navy),0 0 0 7px var(--navy)}
+h2{font-size:20px;line-height:1.2;margin:30px 0 10px}
+.err{color:var(--red);font-weight:600;margin:6px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--navy);color:#fff;padding:22px 0 18px;border-bottom:6px solid var(--rojo)}
+h1{font-size:34px;line-height:1.05;font-weight:800;margin:0}
+header p{margin:6px 0 0;font-size:17px}
+</style>
+<header><div class="in"><h1>Cronograma de viaje</h1><p>Responsable: <span id="quien"></span><br>Complete los datos y envíe el PDF.</p></div></header>
+
+<main class="in">
+<style>
+.zona{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.zona button{font-weight:800;font-size:18px;min-height:56px}
+[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.fechas{width:100%;display:flex;align-items:center;gap:14px;text-align:left;min-height:64px;padding-inline:16px}
+.fechas svg{flex:none;color:var(--link)}.fechas b{display:block;font-size:20px;line-height:1.2}.fechas span span{color:var(--soft);font-size:15px}
+</style>
+<h2>Zona de viaje</h2>
+<div class="zona" id="zona"></div>
+<h2>Fechas del viaje</h2>
+<button class="fechas" id="fechas"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="24" height="21" rx="3"/><path d="M3 13h24M9.500 2.500v6M20.500 2.500v6"/></svg><span><b id="f-txt"></b><span id="f-sub"></span></span></button>
+
+<style>
+#dias{list-style:none;margin:0;padding:0;position:relative}
+#dias>li{position:relative;padding:0 0 12px 34px}
+#dias>li::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:6px;background:var(--line)}
+#dias>li:first-child::before{top:26px}#dias>li:last-child::before{bottom:auto;height:26px}
+#dias>li:first-child:last-child::before{display:none}
+#dias>li::after{content:"";position:absolute;left:2px;top:16px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:4px solid var(--line)}
+#dias>li.va::before{background:var(--blue)}#dias>li.va::after{border-color:var(--blue);background:var(--rojo)}
+.ciudad{width:100%;display:grid;grid-template-columns:86px 1fr auto;gap:8px;align-items:center;text-align:left;min-height:54px}
+.ciudad span:first-child{font-weight:600}
+.ciudad .no{color:var(--link);font-weight:600}.ciudad .si{font-weight:800;font-size:19px;overflow-wrap:anywhere}
+.ciudad em{font-style:normal;color:var(--soft);font-size:15px}
+.va .ciudad{border-radius:10px 10px 0 0;background:var(--tint);border-color:var(--blue)}
+.det{border:2px solid var(--blue);border-top:0;border-radius:0 0 10px 10px;padding:12px 14px 14px}
+.fi{display:flex;justify-content:space-between;gap:12px;font-size:16px;padding:3px 0}.fi b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.det .plata{margin-top:8px}
+.plata{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px}
+.plata label{flex:1;font-weight:600;font-size:16px}.plata input{width:120px;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 12px;font-weight:800;font-size:19px}
+.plata input[aria-invalid=true]{border-color:var(--red)}
+.suave{color:var(--link);font-weight:600;border-style:dashed;width:100%}
+</style>
+<h2>Ciudad de trabajo por día</h2>
+<p class="nota" id="sin-fechas">Primero seleccione las fechas del viaje.</p>
+<ol id="dias"></ol>
+<p class="err" id="err-dias" role="alert" hidden></p>
+
+<style>
+#saldos{display:grid;gap:12px;margin-bottom:12px}
+.saldo{display:grid;grid-template-columns:1fr auto;gap:8px;border:2px solid var(--line);border-radius:10px;padding:12px 14px}
+.saldo label{font-weight:600;font-size:16px;grid-column:1/-1}
+.saldo .cuando{grid-column:1/-1;text-align:left;font-weight:600}
+.nota{color:var(--soft);font-size:16px;margin:-4px 0 12px}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0;font-size:18px}
+dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+dt.t,dd.t{border-top:3px solid var(--ink);padding-top:10px;font-weight:800;font-size:21px}
+</style>
+<div id="bloque-saldos"><h2>Saldos a favor de viajes anteriores</h2>
+<p class="nota">Si no tiene saldos pendientes, continúe.</p>
+<div id="saldos"></div>
+<button class="suave" id="mas-saldo">Agregar saldo a favor</button></div>
+
+<h2>Resumen de viáticos</h2>
+<dl id="resumen"></dl>
+<p class="nota" style="margin:14px 0 0">Si el gasto real es mayor, regístrelo en el formulario de rendición de gastos con la foto del comprobante.</p>
+<button class="suave" id="guardar" style="margin-top:20px" hidden>Guardar el PDF en el celular</button>
+<button class="suave" id="borrar" style="margin-top:10px;color:var(--soft)">Borrar los datos e iniciar de nuevo</button>
+</main>
+
+<style>
+.pie{position:fixed;inset:auto 0 0;background:var(--navy);color:#fff;border-top:4px solid var(--rojo);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+.pie .in{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pie span{font-size:15px;display:block;line-height:1.1}.pie b{font-size:27px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pie button{background:var(--boton);border-color:var(--boton);color:#fff;font-weight:800;font-size:19px;min-height:56px;padding-inline:22px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:620px;max-height:86dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0}
+dialog::backdrop{background:#03052ab3}
+dialog>div{padding:20px 16px 24px}
+dialog h2{margin:0 0 14px}
+.ops{display:grid;gap:8px;position:relative;padding-left:34px}
+.ops::before{content:"";position:absolute;left:10px;top:25px;bottom:25px;width:6px;background:var(--blue)}
+.ops button{position:relative;font-weight:600;min-height:50px;font-size:18px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.ops button::before{content:"";position:absolute;left:-34px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--rojo);border:4px solid var(--blue)}
+.ops button:first-child{border-color:var(--blue);font-weight:800}
+.otra{display:grid;grid-template-columns:1fr auto;gap:8px;margin:18px 0 14px}
+.otra label{grid-column:1/-1;font-weight:600}
+.otra input{min-height:50px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 12px}
+#aviso{position:fixed;left:16px;right:16px;bottom:104px;max-width:588px;margin:auto;background:var(--navy);color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#aviso button{flex:none;background:none;border-color:#fff;color:#fff;font-weight:800;min-height:44px}
+</style>
+<div class="pie"><div class="in"><div><span>Total a abonar</span><b id="total"></b></div><button id="enviar">Enviar PDF</button></div></div>
+<div id="aviso" role="status" hidden><span id="aviso-txt"></span><button id="aviso-btn"></button></div>
+<dialog id="hoja" aria-labelledby="hoja-t"><div>
+<h2 id="hoja-t"></h2><div class="ops" id="ops"></div>
+<form class="otra" id="otra"><label for="otra-in">Si la ciudad no figura en la lista, escríbala aquí</label><input id="otra-in" maxlength="28" autocomplete="off"><button>Agregar</button></form>
+<button id="no-viajo" style="width:100%">Sin viaje ese día</button>
+<button id="cerrar" style="width:100%;margin-top:10px;border-color:transparent;color:var(--soft)">Cerrar</button>
+</div></dialog>
+<style>
+.mes{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center;margin-bottom:8px}
+.mes button{padding:0;display:grid;place-items:center}.mes b{font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px;text-align:center}
+.cal span{color:var(--soft);font-size:15px;padding-bottom:4px}
+.cal button{border-color:transparent;border-radius:0;padding:0;min-height:46px;font-weight:600;font-size:18px;background:none}
+.cal .hoy{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.cal .en{background:var(--tint)}.cal .pu{background:var(--blue);color:#fff;font-weight:800}
+.cal .ini{border-radius:10px 0 0 10px}.cal .fin{border-radius:0 10px 10px 0}.cal .ini.fin{border-radius:10px}
+#cal-ok{width:100%;margin-top:16px;min-height:56px;font-weight:800;background:var(--blue);border-color:var(--blue);color:#fff}
+#cal-ok:disabled{background:none;border-color:var(--line);color:var(--soft);font-weight:600;cursor:default}
+</style>
+<dialog id="cal" aria-labelledby="cal-t"><div>
+<h2 id="cal-t" aria-live="polite"></h2>
+<div class="mes"><button id="mes-a" aria-label="Mes anterior"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4 7 11l7 7"/></svg></button><b id="mes-t"></b><button id="mes-s" aria-label="Mes siguiente"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m8 4 7 7-7 7"/></svg></button></div>
+<div class="cal" id="cal-d"></div>
+<button id="cal-ok"></button>
+<button id="cal-no" style="width:100%;margin-top:10px;border-color:transparent;color:var(--soft)">Cerrar</button>
+</div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
+<script>{
+// ====== DATOS QUE SE PUEDEN CAMBIAR ======
+const CONFIG = {
+  vendedor: 'Marina',
+  zonas: { // de la más cercana a Lima a la más lejana
+    'Norte Chico': ['Chancay','Huaral','Huacho','Barranca','Huaraz','Chimbote'],
+    'Sur Chico': ['Mala','Cañete','Chincha','Pisco','Ica','Nazca']
+  },
+  hospedaje: 60,         // S/ por noche
+  alimentacion: 40,      // S/ por día
+  hospedajeUltimoDia: false, // true = también paga hospedaje el día que regresa
+  pedirSaldos: false,    // true = muestra la sección de saldos a favor
+  // Pasajes en S/, sirven de ida y de vuelta
+  pasajes: {
+    // Pagados por Marina (rendiciones de nov y dic 2026)
+    'Lima-Cañete': 20, 'Cañete-Chincha': 5, 'Chincha-Pisco': 15, 'Pisco-Ica': 10, 'Ica-Nazca': 15, 'Lima-Ica': 40,
+    'Lima-Chancay': 10, 'Chancay-Chimbote': 60, 'Chimbote-Huaraz': 40, 'Huaraz-Barranca': 60, 'Chimbote-Barranca': 30, 'Barranca-Huacho': 10, 'Lima-Huacho': 25,
+    // Estimados: suma de tramos pagados (Lima-Chimbote 10+60, Lima-Huaraz 15+50, Lima-Nazca 40+15)
+    'Lima-Chincha': 25, 'Lima-Pisco': 40, 'Lima-Nazca': 55, 'Cañete-Pisco': 20, 'Cañete-Ica': 30, 'Cañete-Nazca': 45, 'Chincha-Ica': 25, 'Chincha-Nazca': 40, 'Pisco-Nazca': 25,
+    'Lima-Barranca': 35, 'Lima-Chimbote': 70, 'Lima-Huaraz': 65, 'Huacho-Chimbote': 40, 'Huacho-Huaraz': 70
+  }
+};
+// =========================================
+const $ = i => document.getElementById(i);
+const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct','Nov','Dic'];
+const MESES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SETIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const DIA = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const LARGO = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const mas = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const p2 = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const deIso = s => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
+const soles = c => (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+// Devuelve céntimos, o null si está vacío o mal escrito
+const leer = t => { const s = String(t ?? '').trim().replace(',', '.'); return /^\d{1,5}(\.\d{1,2})?$/.test(s) ? Math.round(+s * 100) : null; };
+const vacio = () => ({ciudad: '', no: false, pasaje: '', tramo: ''}); // pasaje: solo si la tarifa no tiene ese tramo
+const nuevo = () => ({zona: '', ini: '', fin: '', dias: {}, saldos: []}); // dias: una entrada por fecha
+const CLAVE = 'cronograma-viaje-v2', MAX = 31;
+
+let e = nuevo();
+const deV1 = g => { // borradores de la versión por semanas
+  if (!g) return null;
+  const s = n => iso(mas(deIso(g.lunes), n)), r = {zona: g.zona, ini: s(g.conDom ? -1 : 0), fin: s(5), dias: {}, saldos: g.saldos.map(x => ({ini: x.lunes, fin: iso(mas(deIso(x.lunes), 5)), monto: x.monto}))};
+  g.dias.forEach((d, i) => { if (d.ciudad) r.dias[s(i - 1)] = {...vacio(), ...d}; });
+  return r;
+};
+try {
+  const g = JSON.parse(localStorage.getItem(CLAVE)) || deV1(JSON.parse(localStorage.getItem('cronograma-viaje-v1')));
+  // Un viaje que terminó hace más de una semana no se vuelve a mostrar
+  if (g?.dias && (!g.fin || mas(deIso(g.fin), 8) >= new Date())) e = g;
+} catch {}
+if (!CONFIG.pedirSaldos) e.saldos = [];
+const guardarBorrador = () => { try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch {} };
+
+const lista = (a, b) => { const r = []; if (a && b) for (let d = deIso(a), f = deIso(b); d <= f; d = mas(d, 1)) r.push(iso(d)); return r; };
+const visibles = () => lista(e.ini, e.fin); // fechas del viaje, 'AAAA-MM-DD'
+const dia = i => e.dias[i] ||= vacio();
+const rango = (x, y) => {
+  const a = deIso(x), b = deIso(y), f = d => p2(d.getDate()) + ' ' + MES[d.getMonth()];
+  return x === y ? f(a) : a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? p2(a.getDate()) + ' - ' + f(b) : f(a) + ' - ' + f(b);
+};
+const cuantos = n => n + (n === 1 ? ' día' : ' días');
+const nombre = i => LARGO[deIso(i).getDay()] + ' ' + deIso(i).getDate();
+
+const tarifa = (a, b) => a === b ? 0 : CONFIG.pasajes[a + '-' + b] ?? CONFIG.pasajes[b + '-' + a];
+// Montos de cada día con ciudad. El primer tramo sale de Lima y el último día suma el regreso
+function plan() {
+  const con = visibles().filter(i => dia(i).ciudad), r = {}; let antes = 'Lima';
+  con.forEach((i, n) => {
+    const d = dia(i), ult = n === con.length - 1, tr = [];
+    if (d.ciudad !== antes) tr.push([antes, d.ciudad]);
+    if (ult && d.ciudad !== 'Lima') tr.push([d.ciudad, 'Lima']); // trabaja y regresa el mismo día
+    const m = tr.map(([a, b]) => tarifa(a, b)), falta = m.some(x => x === undefined), clave = tr.join('|');
+    r[i] = {ult, tr, m, falta, clave, h: d.ciudad === 'Lima' || ult && !CONFIG.hospedajeUltimoDia ? 0 : CONFIG.hospedaje * 100, a: d.ciudad === 'Lima' && antes === 'Lima' ? 0 : CONFIG.alimentacion * 100,
+      p: falta ? (d.tramo === clave ? leer(d.pasaje) : null) : m.reduce((x, y) => x + y, 0) * 100};
+    antes = d.ciudad;
+  });
+  return r;
+}
+// El último día queda como regreso a Lima, salvo que ella ponga otra cosa
+function ponerRegreso() {
+  for (const [i, d] of Object.entries(e.dias)) if (d.auto && i !== e.fin) delete e.dias[i];
+  if (e.fin && e.fin !== e.ini && !dia(e.fin).ciudad && !dia(e.fin).no) Object.assign(dia(e.fin), {ciudad: 'Lima', auto: true});
+}
+function cuentas(dd = visibles()) {
+  const pl = plan(); let h = 0, a = 0, m = 0;
+  for (const i of dd) if (pl[i]) { h += pl[i].h; a += pl[i].a; m += pl[i].p ?? 0; }
+  const s = e.saldos.reduce((t, x) => t + (leer(x.monto) ?? 0), 0);
+  return {h, a, m, v: h + a + m, s, t: h + a + m + s};
+}
+function totales() {
+  const c = cuentas();
+  $('total').textContent = 'S/ ' + soles(c.t);
+  $('resumen').innerHTML = [['Hospedaje', c.h], ['Alimentación', c.a], ['Pasajes', c.m], ...(c.s ? [['Saldos a favor', c.s]] : [])]
+    .map(([k, v]) => `<dt>${k}</dt><dd>S/ ${soles(v)}</dd>`).join('') + `<dt class="t">Total a abonar</dt><dd class="t">S/ ${soles(c.t)}</dd>`;
+  for (const [i, x] of Object.entries(plan())) if ($('sub-' + i)) $('sub-' + i).textContent = 'S/ ' + soles(x.h + x.a + (x.p ?? 0));
+  guardarBorrador();
+}
+function pintar() {
+  $('quien').textContent = CONFIG.vendedor;
+  $('zona').innerHTML = Object.keys(CONFIG.zonas).map(z => `<button data-zona="${esc(z)}" aria-pressed="${z === e.zona}">${esc(z)}</button>`).join('');
+  const v = visibles(), pl = plan();
+  $('bloque-saldos').hidden = !CONFIG.pedirSaldos;
+  $('f-txt').textContent = v.length ? rango(e.ini, e.fin) : 'Seleccionar en el calendario';
+  $('f-sub').textContent = v.length ? cuantos(v.length) + ', del ' + LARGO[deIso(e.ini).getDay()] + ' al ' + LARGO[deIso(e.fin).getDay()] : 'Fecha de salida y fecha de regreso';
+  $('sin-fechas').hidden = !!v.length;
+  $('dias').innerHTML = v.map(i => {
+    const d = dia(i), f = deIso(i), n = `<span>${DIA[f.getDay()]} ${f.getDate()}</span>`;
+    if (!d.ciudad) return `<li><button class="ciudad" data-dia="${i}">${n}<span class="no"${d.no ? ' style="color:var(--soft)"' : ''}>${d.no ? 'Sin viaje' : 'Seleccionar ciudad'}</span></button></li>`;
+    const x = pl[i], ir = ([a, b]) => b === 'Lima' ? 'Regreso a Lima' : a + ' a ' + b;
+    const filas = [['Hospedaje', x.h ? 'S/ ' + soles(x.h) : 'No corresponde'], ['Alimentación', 'S/ ' + soles(x.a)],
+      ...(x.falta ? [] : x.tr.length ? x.tr.map((t, n) => ['Pasaje: ' + ir(t), 'S/ ' + soles(x.m[n] * 100)]) : [['Pasaje: sin traslado', 'S/ 0.00']])];
+    return `<li class="va"><button class="ciudad" data-dia="${i}">${n}<span class="si">${d.ciudad === 'Lima' ? 'Regreso a Lima' : esc(d.ciudad)}</span><em id="sub-${i}"></em></button>
+      <div class="det">${filas.map(([k, m]) => `<div class="fi"><span>${esc(k)}</span><b>${m}</b></div>`).join('')}
+      ${x.falta ? `<div class="plata"><label for="pas-${i}">Pasaje: ${esc(x.tr.map(ir).join(' y '))}</label>S/ <input id="pas-${i}" data-pas="${i}" inputmode="decimal" autocomplete="off" maxlength="8" value="${esc(d.tramo === x.clave ? d.pasaje : '')}"></div>
+      <p class="err" id="err-${i}" hidden>Indique el costo del pasaje. Si no hay gasto, escriba 0.</p>` : ''}</div></li>`;
+  }).join('');
+  $('saldos').innerHTML = e.saldos.map((s, k) => {
+    return `<div class="saldo"><label for="sal-s-${k}">Fechas del viaje anterior</label><button class="cuando" id="sal-s-${k}" data-cuando="${k}">${s.ini ? rango(s.ini, s.fin) : 'Seleccionar en el calendario'}</button>
+    <label for="sal-m-${k}">Monto pendiente</label><div class="plata">S/ <input id="sal-m-${k}" data-salm="${k}" inputmode="decimal" autocomplete="off" maxlength="8" value="${esc(s.monto)}"></div><button data-quitar="${k}">Quitar</button>
+    <p class="err" id="err-s-${k}" style="grid-column:1/-1" hidden>Indique las fechas y el monto, o quite este saldo.</p></div>`;
+  }).join('');
+  totales();
+}
+
+let reloj, accion;
+function avisar(txt, boton, fn) {
+  clearTimeout(reloj); $('aviso-txt').textContent = txt; $('aviso-btn').textContent = boton || 'Cerrar'; accion = fn || null;
+  $('aviso').hidden = false; reloj = setTimeout(() => $('aviso').hidden = true, 9000);
+}
+$('aviso-btn').onclick = () => { $('aviso').hidden = true; accion?.(); };
+function conDeshacer(txt, cambio) { const antes = JSON.stringify(e); cambio(); pintar(); avisar(txt, 'Deshacer', () => { e = JSON.parse(antes); pintar(); }); }
+
+$('zona').onclick = ev => {
+  const z = ev.target.closest('[data-zona]')?.dataset.zona; if (!z || z === e.zona) return;
+  $('err-dias').hidden = true;
+  if (Object.values(e.dias).some(d => d.ciudad && !d.auto)) conDeshacer('Se cambió la zona y se borraron las ciudades seleccionadas.', () => { e.zona = z; e.dias = {}; ponerRegreso(); });
+  else { e.zona = z; pintar(); }
+};
+
+// Calendario: sirve para el viaje y para cada saldo. Primer toque = salida, segundo = regreso
+let sel = {a: '', b: ''}, mes, alElegir;
+function verCal() {
+  $('cal-t').textContent = !sel.a ? 'Seleccione la fecha de salida' : !sel.b ? 'Seleccione la fecha de regreso' : 'Verifique las fechas';
+  $('mes-t').textContent = MESES[mes.getMonth()][0] + MESES[mes.getMonth()].slice(1).toLowerCase() + ' ' + mes.getFullYear();
+  const n = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate(), fin = sel.b || sel.a, hoy = iso(new Date());
+  $('cal-d').innerHTML = ['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(x => `<span>${x}</span>`).join('') + Array.from({length: n}, (_, k) => {
+    const d = mas(mes, k), i = iso(d), en = sel.a && i >= sel.a && i <= fin, pu = i === sel.a || i === fin;
+    return `<button data-f="${i}" aria-label="${nombre(i)} de ${MESES[d.getMonth()].toLowerCase()}" aria-pressed="${!!pu}" class="${[en && 'en', pu && en && 'pu', i === sel.a && 'ini', i === fin && 'fin', i === hoy && 'hoy'].filter(Boolean).join(' ')}"${k ? '' : ` style="grid-column:${(d.getDay() + 6) % 7 + 1}"`}>${k + 1}</button>`;
+  }).join('');
+  $('cal-ok').disabled = !sel.b;
+  $('cal-ok').textContent = sel.b ? 'Confirmar: ' + rango(sel.a, sel.b) + ' (' + cuantos(lista(sel.a, sel.b).length) + ')' : sel.a ? 'Falta la fecha de regreso' : 'Falta la fecha de salida';
+}
+function abrirCal(a, b, fn) { sel = {a, b}; alElegir = fn; const d = a ? deIso(a) : new Date(); mes = new Date(d.getFullYear(), d.getMonth(), 1); verCal(); $('cal').showModal(); }
+const pasarMes = n => { mes = new Date(mes.getFullYear(), mes.getMonth() + n, 1); verCal(); };
+$('mes-a').onclick = () => pasarMes(-1); $('mes-s').onclick = () => pasarMes(1);
+$('cal-d').onclick = ev => {
+  const i = ev.target.closest('[data-f]')?.dataset.f; if (!i) return;
+  if (!sel.a || sel.b || i < sel.a) sel = {a: i, b: ''};
+  else if (lista(sel.a, i).length > MAX) { $('cal-t').textContent = 'Máximo ' + MAX + ' días. Seleccione otra fecha'; return; }
+  else sel.b = i;
+  verCal(); document.querySelector(`[data-f="${i}"]`)?.focus({preventScroll: true});
+};
+$('cal-ok').onclick = () => { $('cal').close(); alElegir(sel.a, sel.b); };
+$('cal-no').onclick = () => $('cal').close();
+$('cal').onclick = ev => { if (ev.target === $('cal')) $('cal').close(); };
+$('fechas').onclick = () => abrirCal(e.ini, e.fin, (a, b) => { e.ini = a; e.fin = b; ponerRegreso(); $('err-dias').hidden = true; pintar(); });
+
+const plano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+let abierto = '';
+$('dias').onclick = ev => {
+  const b = ev.target.closest('[data-dia]'); if (!b) return;
+  if (!e.zona) return falla('Primero seleccione la zona de viaje.', $('zona'));
+  abierto = b.dataset.dia;
+  $('hoja-t').textContent = (deIso(abierto).getDay() ? 'Ciudad de trabajo del ' : 'Ciudad de permanencia del ') + nombre(abierto);
+  $('ops').innerHTML = ['Lima', ...CONFIG.zonas[e.zona]].map((c, n) => `<button data-c="${esc(c)}" aria-pressed="${c === dia(abierto).ciudad}">${n ? esc(c) : 'Regreso a Lima'}</button>`).join('');
+  $('otra-in').value = ''; $('hoja').showModal(); $('hoja').scrollTop = 0;
+};
+const elegir = c => { if (c) Object.assign(dia(abierto), {ciudad: c, no: false, auto: false}); else e.dias[abierto] = {...vacio(), no: true}; $('hoja').close(); $('err-dias').hidden = true; pintar(); document.querySelector(`[data-dia="${abierto}"]`)?.focus({preventScroll: true}); };
+$('ops').onclick = ev => { const c = ev.target.closest('[data-c]')?.dataset.c; if (c) elegir(c); };
+$('otra').onsubmit = ev => { ev.preventDefault(); const c = $('otra-in').value.trim(); if (c) elegir(['Lima', ...Object.values(CONFIG.zonas).flat()].find(x => plano(x) === plano(c)) || c[0].toUpperCase() + c.slice(1)); else $('otra-in').focus(); };
+$('no-viajo').onclick = () => elegir(''); $('cerrar').onclick = () => $('hoja').close();
+$('hoja').onclick = ev => { if (ev.target === $('hoja')) $('hoja').close(); };
+$('dias').oninput = ev => { const i = ev.target.dataset.pas; if (i == null) return; Object.assign(dia(i), {pasaje: ev.target.value, tramo: plan()[i].clave}); ev.target.removeAttribute('aria-invalid'); $('err-' + i).hidden = true; totales(); };
+
+const fechasSaldo = k => abrirCal(e.saldos[k].ini, e.saldos[k].fin, (a, b) => { Object.assign(e.saldos[k], {ini: a, fin: b}); pintar(); $('sal-m-' + k).focus(); });
+$('mas-saldo').onclick = () => { e.saldos.push({ini: '', fin: '', monto: ''}); pintar(); fechasSaldo(e.saldos.length - 1); };
+$('saldos').oninput = ev => {
+  const {salm} = ev.target.dataset;
+  if (salm != null) { e.saldos[salm].monto = ev.target.value; ev.target.removeAttribute('aria-invalid'); $('err-s-' + salm).hidden = true; }
+  totales();
+};
+$('saldos').onclick = ev => { const c = ev.target.closest('[data-cuando]')?.dataset.cuando; if (c != null) return fechasSaldo(+c); const k = ev.target.closest('[data-quitar]')?.dataset.quitar; if (k != null) conDeshacer('Se quitó el saldo.', () => e.saldos.splice(k, 1)); };
+$('borrar').onclick = () => { conDeshacer('Se borraron los datos.', () => { e = nuevo(); }); scrollTo(0, 0); };
+
+function falla(txt, donde) { avisar(txt); donde?.scrollIntoView({block: 'center'}); }
+function revisar() {
+  if (!e.zona) { falla('Seleccione la zona de viaje.', $('zona')); return false; }
+  if (!e.fin) { falla('Seleccione las fechas del viaje.', $('fechas')); return false; }
+  const con = visibles().filter(i => dia(i).ciudad), pl = plan(), libre = visibles().find(i => !dia(i).ciudad && !dia(i).no);
+  if (!con.some(i => dia(i).ciudad !== 'Lima')) { $('err-dias').textContent = 'Seleccione la ciudad de al menos un día.'; $('err-dias').hidden = false; falla('Seleccione la ciudad de al menos un día.', $('dias')); return false; }
+  if (libre) { const t = 'Falta completar el ' + nombre(libre) + '. Seleccione la ciudad o marque "Sin viaje ese día".'; $('err-dias').textContent = t; $('err-dias').hidden = false; falla(t, document.querySelector(`[data-dia="${libre}"]`)); return false; }
+  const malos = con.filter(i => pl[i].p === null), malS = e.saldos.map((s, k) => k).filter(k => !e.saldos[k].ini || !leer(e.saldos[k].monto));
+  for (const i of malos) { $('err-' + i).hidden = false; $('pas-' + i).setAttribute('aria-invalid', 'true'); }
+  for (const k of malS) { $('err-s-' + k).hidden = false; if (!leer(e.saldos[k].monto)) $('sal-m-' + k).setAttribute('aria-invalid', 'true'); }
+  if (malos.length) { falla('Falta el costo del pasaje del ' + nombre(malos[0]) + '.', $('pas-' + malos[0])); return false; }
+  if (malS.length) { falla('Complete las fechas y el monto del saldo.', $('sal-m-' + malS[0])); return false; }
+  return true;
+}
+
+function hacerPdf() {
+  const doc = new jspdf.jsPDF({orientation: 'landscape', unit: 'mm', format: 'a4'}), c = cuentas(), v = visibles();
+  const T = (s, x, y, o = {}) => { doc.setFont('helvetica', o.b ? 'bold' : 'normal'); doc.setFontSize(o.s || 11); doc.text(String(s), x, y, {align: o.a || 'left'}); };
+  // Celda con borde; el texto se achica si no entra
+  const C = (x, y, w, h, s, o = {}) => {
+    if (o.f) { doc.setFillColor(...o.f); doc.rect(x, y, w, h, 'F'); }
+    doc.setDrawColor(40); doc.setLineWidth(.25); doc.rect(x, y, w, h);
+    let t = o.s || 11; doc.setFont('helvetica', o.b ? 'bold' : 'normal'); doc.setFontSize(t);
+    while (t > 6 && doc.getTextWidth(String(s)) > w - 3) doc.setFontSize(t -= .5);
+    doc.setTextColor(o.f === AZ || o.f === RO ? 255 : 0);
+    T(s, o.a === 'left' ? x + 2 : o.a === 'right' ? x + w - 2 : x + w / 2, y + h / 2 + t * .125, {...o, s: t, a: o.a || 'center'}); doc.setTextColor(0);
+  };
+  const AZ = [6,12,108], RO = [230,0,0], CL = [226,228,244], X = 14;
+  doc.setTextColor(...RO); doc.setFont('helvetica', 'bolditalic'); doc.setFontSize(13); doc.text('KING BRAKE', X, 13);
+  doc.setTextColor(...AZ); T('Programa de viaje y viáticos', X, 21, {b: 1, s: 18}); doc.setTextColor(0);
+  T('Responsable', X, 30); T(CONFIG.vendedor, X + 32, 30, {b: 1, s: 13});
+  T('Zona', X, 37); T(e.zona, X + 32, 37, {b: 1, s: 13});
+  let y = 43;
+  const filas = [['Viáticos (' + rango(e.ini, e.fin) + ')', c.v], ...e.saldos.map(s => ['Saldo a favor al vendedor (' + rango(s.ini, s.fin) + ')', leer(s.monto)])];
+  const alto = Math.min(8, 66 / (filas.length + 1));
+  for (const [k, m] of filas) { C(X, y, 96, alto, k, {a: 'left'}); C(X + 96, y, 36, alto, 'S/ ' + soles(m), {a: 'right'}); y += alto; }
+  C(X, y, 96, alto, 'Total a abonar', {a: 'left', b: 1, f: RO}); C(X + 96, y, 36, alto, 'S/ ' + soles(c.t), {a: 'right', b: 1, f: RO});
+  y += alto + 10;
+  // Hasta 8 días van en una sola tabla; los viajes más largos se parten en semanas
+  const tramos = []; if (v.length <= 8) tramos.push(v); else for (let k = 0; k < v.length; k += 7) tramos.push(v.slice(k, k + 7));
+  const largo = tramos.length > 1, col = largo ? 7 : v.length, w0 = 40, wt = 26, w = Math.min(34, (297 - 2 * X - w0 - wt) / col), h = largo ? 7 : 9;
+  const a = deIso(e.ini), b = deIso(e.fin), my = d => MESES[d.getMonth()] + ' ' + d.getFullYear();
+  C(X, y, w0 + col * w + wt, h, 'PROGRAMA DE VIAJES ' + (my(a) === my(b) ? my(a) : my(a) + ' - ' + my(b)), {b: 1, f: AZ}); y += h + 3;
+  tramos.forEach((t, q) => {
+    if (y + 6 * h > 198) { doc.addPage(); y = 16; }
+    const s = cuentas(t), pl = plan(), W = t.length * w;
+    const fila = (k, f, tot, o = {}) => { C(X, y, w0, h, k, {a: 'left', b: 1, ...(o.k || {})}); t.forEach((i, n) => C(X + w0 + n * w, y, w, h, f(i), o)); C(X + w0 + W, y, wt, h, tot, {b: 1, f: o.ft || [242,242,242]}); y += h; };
+    const D = (i, fn) => pl[i] ? fn(pl[i]) : '';
+    fila(largo ? 'Semana ' + (q + 1) : 'Día', i => DIA[deIso(i).getDay()].toUpperCase() + ' ' + p2(deIso(i).getDate()), 'TOTAL', {b: 1, f: AZ, ft: AZ, k: {f: AZ}});
+    fila('Ciudad', i => dia(i).ciudad === 'Lima' ? 'Lima (regreso)' : dia(i).ciudad || '-', '', {b: 1});
+    fila('Hospedaje', i => D(i, d => soles(d.h)), soles(s.h));
+    fila('Alimentación', i => D(i, d => soles(d.a)), soles(s.a));
+    fila('Mov. interprovincial', i => D(i, d => soles(d.p ?? 0)), soles(s.m));
+    C(X, y, w0 + W, h, largo ? 'Total semana ' + (q + 1) : 'Total viáticos', {a: 'right', b: 1}); C(X + w0 + W, y, wt, h, soles(s.v), {b: 1, f: CL});
+    y += h + (q < tramos.length - 1 ? 4 : 0);
+  });
+  const n = new Date(); doc.setTextColor(90); T('Generado el ' + p2(n.getDate()) + '/' + p2(n.getMonth() + 1) + '/' + n.getFullYear() + '. Montos según tarifa; el gasto real se liquida con la rendición de gastos.', X, y + 7, {s: 9});
+  const limpio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_');
+  return new File([doc.output('blob')], 'Viaticos_' + limpio(CONFIG.vendedor) + '_' + limpio(rango(e.ini, e.fin)) + '_' + b.getFullYear() + '.pdf', {type: 'application/pdf'});
+}
+
+// Dentro de Claude la descarga pasa por su propio permiso; fuera se usa el menú Compartir del celular
+const enClaude = !!window.claude?.use;
+let bajadas = null;
+if (enClaude) claude.use('downloads').then(d => bajadas = d);
+const comparte = f => !enClaude && !!navigator.canShare?.({files: [f]});
+try { $('guardar').hidden = !comparte(new File(['x'], 'x.pdf', {type: 'application/pdf'})); } catch {}
+
+async function bajar(f) {
+  if (enClaude) {
+    if (!bajadas) return avisar('No es posible guardar el PDF desde aquí. Abra el enlace que recibió por WhatsApp.');
+    try { await bajadas.save({filename: f.name, data: f}); avisar('El PDF se guardó correctamente.'); } catch (x) { if (x?.code !== 'declined') avisar('No se pudo guardar el PDF. Inténtelo nuevamente.'); }
+    return;
+  }
+  const u = URL.createObjectURL(f), a = Object.assign(document.createElement('a'), {href: u, download: f.name});
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  avisar('El PDF se guardó en Descargas. Ahora puede enviarlo por WhatsApp.');
+}
+function preparar() {
+  if (!revisar()) return null;
+  if (!window.jspdf) { avisar('La página no cargó por completo. Sus datos están guardados.', 'Recargar', () => location.reload()); return null; }
+  try { return hacerPdf(); } catch { avisar('No se pudo generar el PDF. Inténtelo nuevamente.'); return null; }
+}
+$('enviar').onclick = async () => {
+  const f = preparar(); if (!f) return;
+  if (!comparte(f)) return bajar(f);
+  try { await navigator.share({files: [f], title: 'Cronograma de viaje', text: 'Cronograma de viaje ' + e.zona + ' (' + rango(e.ini, e.fin) + '). Total a abonar: S/ ' + soles(cuentas().t)}); }
+  catch (x) { if (x?.name !== 'AbortError') bajar(f); }
+};
+$('guardar').onclick = () => { const f = preparar(); if (f) bajar(f); };
+pintar();
+}</script>
+</body></html>
