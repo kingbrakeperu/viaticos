@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es-PE"><head><meta charset="utf-8">
 <title>Cronograma de viaje</title>
-<meta name="claude:search" content="Formulario para celular con el que un vendedor de provincia arma su cronograma de viaje: elige zona, marca en un calendario el día de salida y el de regreso, y la ciudad por día. El último día queda como regreso a Lima. La página pone sola el hospedaje, la alimentación y el pasaje según una tarifa, muestra el total de viáticos y genera un PDF. Encabezado y barra del total en azul marino, centro blanco y detalles rojos. También: hoja de viáticos, programa de viajes.">
+<meta name="claude:search" content="Página para que los asesores de viaje armen su cronograma desde el celular. En la pantalla de inicio cada asesor elige su nombre; luego marca zona, fechas y ciudad por día, ve sus viáticos y genera un PDF. Un panel de administrador con código permite agregar asesores y zonas y cambiar montos de hospedaje, alimentación y pasajes. Azul marino, blanco y rojo. También: hoja de viáticos, programa de viajes.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
@@ -13,6 +13,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Overpass,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
 .in{max-width:620px;margin:0 auto;padding-inline:16px}
 button,input,select{font:inherit;color:inherit}
+.campo{width:100%;min-height:50px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 12px}.campo[aria-invalid=true]{border-color:var(--red)}
+.nota{color:var(--soft);font-size:16px;margin:-4px 0 12px}
 button{cursor:pointer;min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:8px 14px}
 :focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 2px var(--navy),0 0 0 7px var(--navy)}
 h2{font-size:20px;line-height:1.2;margin:30px 0 10px}
@@ -24,12 +26,64 @@ h2{font-size:20px;line-height:1.2;margin:30px 0 10px}
 header{background:var(--navy);color:#fff;padding:22px 0 18px;border-bottom:6px solid var(--rojo)}
 h1{font-size:34px;line-height:1.05;font-weight:800;margin:0}
 header p{margin:6px 0 0;font-size:17px}
+#volver{background:none;border-color:#ffffff80;color:#fff;font-weight:600;min-height:44px;padding:4px 14px 4px 10px;margin:-6px 0 14px;display:flex;align-items:center;gap:6px}
+#estado{background:var(--tint);padding:10px 0;font-size:16px}
 </style>
-<header><div class="in"><h1>Cronograma de viaje</h1><p>Responsable: <span id="quien"></span><br>Complete los datos y envíe el PDF.</p></div></header>
+<header><div class="in"><button id="volver" hidden><svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4 7 11l7 7"/></svg><span id="volver-t"></span></button><h1 id="tit">Cronograma de viaje</h1><p id="sub">Registro de viajes y viáticos del equipo comercial.</p></div></header>
+<div id="estado" role="status" hidden><div class="in" id="estado-t"></div></div>
 
-<main class="in">
 <style>
-.zona{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fila{width:100%;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;text-align:left;padding:12px 16px;min-height:68px;margin-bottom:10px}
+.fila b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.fila small{font-size:15px;color:var(--soft);display:block;line-height:1.35}
+.fila svg{color:var(--rojo)}
+#v-inicio .fila{border-color:var(--navy);min-height:78px}#v-inicio .fila b{font-size:23px;font-weight:800}
+#ir-admin{width:100%;margin-top:26px;font-weight:600;color:var(--soft)}
+.pri{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:800;min-height:54px;width:100%}
+.gris{width:100%;color:var(--soft);font-weight:600}
+</style>
+<main class="in" id="v-inicio">
+<h2>Seleccione su nombre</h2>
+<div id="asesores"></div>
+<button id="ir-admin">Administrador</button>
+</main>
+
+<style>
+#editor{padding-bottom:96px}
+#v-admin label.l{display:block;font-weight:600;margin:18px 0 6px}
+#v-admin .dos{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:end}
+.chk{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;min-height:50px;padding:6px 0;cursor:pointer}
+.chk input{width:26px;height:26px;margin:0;accent-color:var(--navy)}
+.cd{display:grid;grid-template-columns:1fr repeat(3,48px);gap:6px;margin-bottom:8px}.cd button{padding:0;display:grid;place-items:center}
+.mc{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:4px}
+fieldset{border:0;border-top:2px solid var(--line);margin:0;padding:12px 0 16px}
+legend{font-weight:800;padding:0 10px 0 0}
+.ps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px 22px}
+.ps label{display:grid;grid-template-columns:1fr 24px 92px;gap:4px;align-items:center}.ps .campo{text-align:right;min-height:46px}
+.ps .campo:placeholder-shown{background:#fff6f5;border-color:#e9b3ae}
+details{border:2px solid var(--line);border-radius:10px;padding:0 16px;margin-bottom:10px}summary{cursor:pointer;font-weight:600;padding:13px 0}details[open]{padding-bottom:16px}
+</style>
+<main class="in" id="v-admin" hidden>
+<form id="login"><h2>Ingreso de administrador</h2>
+<label class="l" for="cod">Código de administrador</label><input class="campo" id="cod" type="password" autocomplete="off" maxlength="60">
+<p class="err" id="cod-err" role="alert" hidden></p>
+<button class="pri" id="entrar" style="margin-top:16px">Ingresar</button></form>
+<div id="panel" hidden>
+<h2>Asesores</h2><div id="l-asesores"></div><button class="suave" id="mas-asesor">Agregar asesor</button>
+<h2>Zonas y pasajes</h2><div id="l-zonas"></div><button class="suave" id="mas-zona">Agregar zona</button>
+<h2>Acceso</h2>
+<details id="det-cod"><summary>Cambiar el código de administrador</summary><form id="f-cod">
+<label class="l" for="cod1" style="margin-top:0">Código nuevo (mínimo 6 caracteres)</label><input class="campo" id="cod1" type="password" autocomplete="new-password" maxlength="60">
+<label class="l" for="cod2">Repita el código nuevo</label><input class="campo" id="cod2" type="password" autocomplete="new-password" maxlength="60">
+<p class="err" id="cod2-err" role="alert" hidden></p><button class="pri" style="margin-top:16px">Cambiar código</button></form></details>
+<button class="gris" id="salir">Cerrar sesión de administrador</button>
+<p class="nota" id="ult" style="margin:16px 0 0"></p>
+</div>
+<div id="editor" hidden></div>
+</main>
+
+<main class="in" id="v-viaje" hidden>
+<style>
+.zona{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .zona button{font-weight:800;font-size:18px;min-height:56px}
 [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .fechas{width:100%;display:flex;align-items:center;gap:14px;text-align:left;min-height:64px;padding-inline:16px}
@@ -67,20 +121,10 @@ header p{margin:6px 0 0;font-size:17px}
 <p class="err" id="err-dias" role="alert" hidden></p>
 
 <style>
-#saldos{display:grid;gap:12px;margin-bottom:12px}
-.saldo{display:grid;grid-template-columns:1fr auto;gap:8px;border:2px solid var(--line);border-radius:10px;padding:12px 14px}
-.saldo label{font-weight:600;font-size:16px;grid-column:1/-1}
-.saldo .cuando{grid-column:1/-1;text-align:left;font-weight:600}
-.nota{color:var(--soft);font-size:16px;margin:-4px 0 12px}
 dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0;font-size:18px}
 dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
 dt.t,dd.t{border-top:3px solid var(--ink);padding-top:10px;font-weight:800;font-size:21px}
 </style>
-<div id="bloque-saldos"><h2>Saldos a favor de viajes anteriores</h2>
-<p class="nota">Si no tiene saldos pendientes, continúe.</p>
-<div id="saldos"></div>
-<button class="suave" id="mas-saldo">Agregar saldo a favor</button></div>
-
 <h2>Resumen de viáticos</h2>
 <dl id="resumen"></dl>
 <p class="nota" style="margin:14px 0 0">Si el gasto real es mayor, regístrelo en el formulario de rendición de gastos con la foto del comprobante.</p>
@@ -108,8 +152,10 @@ dialog h2{margin:0 0 14px}
 #aviso{position:fixed;left:16px;right:16px;bottom:104px;max-width:588px;margin:auto;background:var(--navy);color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 #aviso button{flex:none;background:none;border-color:#fff;color:#fff;font-weight:800;min-height:44px}
 </style>
-<div class="pie"><div class="in"><div><span>Total a abonar</span><b id="total"></b></div><button id="enviar">Enviar PDF</button></div></div>
+<div class="pie" id="pie-ed" hidden><div class="in"><button id="ed-no" style="background:none;border-color:#ffffff80;font-weight:600">Cancelar</button><button id="ed-si" style="flex:1">Guardar</button></div></div>
+<div class="pie" id="pie" hidden><div class="in"><div><span>Total a abonar</span><b id="total"></b></div><button id="enviar">Enviar PDF</button></div></div>
 <div id="aviso" role="status" hidden><span id="aviso-txt"></span><button id="aviso-btn"></button></div>
+<dialog id="conf" aria-labelledby="conf-t"><div><h2 id="conf-t"></h2><p id="conf-d" style="margin:0 0 18px"></p><button id="conf-si" style="width:100%;background:var(--boton);border-color:var(--boton);color:#fff;font-weight:800;min-height:54px">Eliminar</button><button id="conf-no" class="gris" style="margin-top:10px;border-color:transparent">Cancelar</button></div></dialog>
 <dialog id="hoja" aria-labelledby="hoja-t"><div>
 <h2 id="hoja-t"></h2><div class="ops" id="ops"></div>
 <form class="otra" id="otra"><label for="otra-in">Si la ciudad no figura en la lista, escríbala aquí</label><input id="otra-in" maxlength="28" autocomplete="off"><button>Agregar</button></form>
@@ -138,28 +184,24 @@ dialog h2{margin:0 0 14px}
 
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script>{
-// ====== DATOS QUE SE PUEDEN CAMBIAR ======
-const CONFIG = {
-  vendedor: 'Marina',
-  zonas: { // de la más cercana a Lima a la más lejana
-    'Norte Chico': ['Chancay','Huaral','Huacho','Barranca','Huaraz','Chimbote'],
-    'Sur Chico': ['Mala','Cañete','Chincha','Pisco','Ica','Nazca']
-  },
-  hospedaje: 60,         // S/ por noche
-  alimentacion: 40,      // S/ por día
-  hospedajeUltimoDia: false, // true = también paga hospedaje el día que regresa
-  pedirSaldos: false,    // true = muestra la sección de saldos a favor
-  // Pasajes en S/, sirven de ida y de vuelta
-  pasajes: {
-    // Pagados por Marina (rendiciones de nov y dic 2026)
-    'Lima-Cañete': 20, 'Cañete-Chincha': 5, 'Chincha-Pisco': 15, 'Pisco-Ica': 10, 'Ica-Nazca': 15, 'Lima-Ica': 40,
-    'Lima-Chancay': 10, 'Chancay-Chimbote': 60, 'Chimbote-Huaraz': 40, 'Huaraz-Barranca': 60, 'Chimbote-Barranca': 30, 'Barranca-Huacho': 10, 'Lima-Huacho': 25,
-    // Estimados: suma de tramos pagados (Lima-Chimbote 10+60, Lima-Huaraz 15+50, Lima-Nazca 40+15)
-    'Lima-Chincha': 25, 'Lima-Pisco': 40, 'Lima-Nazca': 55, 'Cañete-Pisco': 20, 'Cañete-Ica': 30, 'Cañete-Nazca': 45, 'Chincha-Ica': 25, 'Chincha-Nazca': 40, 'Pisco-Nazca': 25,
-    'Lima-Barranca': 35, 'Lima-Chimbote': 70, 'Lima-Huaraz': 65, 'Huacho-Chimbote': 40, 'Huacho-Huaraz': 70
-  }
+// ====== CONEXIÓN ======
+// Pegue entre las comillas la URL de la aplicación web de Google Apps Script (termina en /exec)
+const SERVIDOR = '';
+// ======================
+// Datos con los que arranca la página. Después se cambian desde el panel de administrador, no aquí.
+// Zonas: ciudades de la más cercana a la más lejana. Pasajes: '@' es la ciudad de salida y regreso; valen de ida y de vuelta.
+const INICIAL = {
+  asesores: [
+    {id: 'marina', nombre: 'Marina', zonas: ['norte-chico', 'sur-chico'], hospedaje: 60, alimentacion: 40, hospUltimo: false, alimRegreso: true, domingos: true}
+  ],
+  zonas: [
+    {id: 'norte-chico', nombre: 'Norte Chico', base: 'Lima', ciudades: ["Chancay", "Huaral", "Huacho", "Barranca", "Huaraz", "Chimbote"],
+     pasajes: {"@|Chancay": 10, "Chancay|Chimbote": 60, "Chimbote|Huaraz": 40, "Huaraz|Barranca": 60, "Chimbote|Barranca": 30, "Barranca|Huacho": 10, "@|Huacho": 25, "@|Barranca": 35, "@|Chimbote": 70, "@|Huaraz": 65, "Huacho|Chimbote": 40, "Huacho|Huaraz": 70}},
+    {id: 'sur-chico', nombre: 'Sur Chico', base: 'Lima', ciudades: ["Mala", "Cañete", "Chincha", "Pisco", "Ica", "Nazca"],
+     pasajes: {"@|Cañete": 20, "Cañete|Chincha": 5, "Chincha|Pisco": 15, "Pisco|Ica": 10, "Ica|Nazca": 15, "@|Ica": 40, "@|Chincha": 25, "@|Pisco": 40, "@|Nazca": 55, "Cañete|Pisco": 20, "Cañete|Ica": 30, "Cañete|Nazca": 45, "Chincha|Ica": 25, "Chincha|Nazca": 40, "Pisco|Nazca": 25}}
+  ]
 };
-// =========================================
+const enClaude = !!window.claude?.use, PRUEBA = !SERVIDOR || enClaude;
 const $ = i => document.getElementById(i);
 const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct','Nov','Dic'];
 const MESES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SETIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
@@ -174,23 +216,33 @@ const soles = c => (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 // Devuelve céntimos, o null si está vacío o mal escrito
 const leer = t => { const s = String(t ?? '').trim().replace(',', '.'); return /^\d{1,5}(\.\d{1,2})?$/.test(s) ? Math.round(+s * 100) : null; };
 const vacio = () => ({ciudad: '', no: false, pasaje: '', tramo: ''}); // pasaje: solo si la tarifa no tiene ese tramo
-const nuevo = () => ({zona: '', ini: '', fin: '', dias: {}, saldos: []}); // dias: una entrada por fecha
-const CLAVE = 'cronograma-viaje-v2', MAX = 31;
+const nuevo = () => ({zona: '', ini: '', fin: '', dias: {}}); // dias: una entrada por fecha; ciudad '@' = regreso
+const MAX = 31;
 
-let e = nuevo();
-const deV1 = g => { // borradores de la versión por semanas
-  if (!g) return null;
-  const s = n => iso(mas(deIso(g.lunes), n)), r = {zona: g.zona, ini: s(g.conDom ? -1 : 0), fin: s(5), dias: {}, saldos: g.saldos.map(x => ({ini: x.lunes, fin: iso(mas(deIso(x.lunes), 5)), monto: x.monto}))};
-  g.dias.forEach((d, i) => { if (d.ciudad) r.dias[s(i - 1)] = {...vacio(), ...d}; });
-  return r;
-};
-try {
-  const g = JSON.parse(localStorage.getItem(CLAVE)) || deV1(JSON.parse(localStorage.getItem('cronograma-viaje-v1')));
-  // Un viaje que terminó hace más de una semana no se vuelve a mostrar
-  if (g?.dias && (!g.fin || mas(deIso(g.fin), 8) >= new Date())) e = g;
-} catch {}
-if (!CONFIG.pedirSaldos) e.saldos = [];
-const guardarBorrador = () => { try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch {} };
+let cfg = null, version = 0, fechaCfg = '', as = null, e = nuevo();
+const zonaDe = id => cfg.zonas.find(z => z.id === id);
+const zAct = () => zonaDe(e.zona);
+const base = () => zAct()?.base || 'Lima';
+const nom = c => c === '@' ? base() : c;
+const clave = () => 'cronograma-viaje-v3-' + as.id;
+function abrirBorrador() {
+  e = nuevo();
+  try {
+    let g = JSON.parse(localStorage.getItem(clave()));
+    if (!g && as.id === 'marina' && (g = JSON.parse(localStorage.getItem('cronograma-viaje-v2')))) { // versión anterior
+      g = {zona: cfg.zonas.find(z => z.nombre === g.zona)?.id || '', ini: g.ini, fin: g.fin, dias: g.dias};
+      for (const d of Object.values(g.dias)) if (d.ciudad === 'Lima') d.ciudad = '@';
+    }
+    // Un viaje que terminó hace más de una semana no se vuelve a mostrar
+    if (g?.dias && (!g.fin || mas(deIso(g.fin), 8) >= new Date())) e = g;
+  } catch {}
+  ajustarZona();
+}
+function ajustarZona() {
+  if (e.zona && !as.zonas.includes(e.zona)) { e.zona = ''; e.dias = {}; }
+  if (!e.zona && as.zonas.length === 1) e.zona = as.zonas[0];
+}
+const guardarBorrador = () => { try { localStorage.setItem(clave(), JSON.stringify(e)); } catch {} };
 
 const lista = (a, b) => { const r = []; if (a && b) for (let d = deIso(a), f = deIso(b); d <= f; d = mas(d, 1)) r.push(iso(d)); return r; };
 const visibles = () => lista(e.ini, e.fin); // fechas del viaje, 'AAAA-MM-DD'
@@ -202,63 +254,59 @@ const rango = (x, y) => {
 const cuantos = n => n + (n === 1 ? ' día' : ' días');
 const nombre = i => LARGO[deIso(i).getDay()] + ' ' + deIso(i).getDate();
 
-const tarifa = (a, b) => a === b ? 0 : CONFIG.pasajes[a + '-' + b] ?? CONFIG.pasajes[b + '-' + a];
-// Montos de cada día con ciudad. El primer tramo sale de Lima y el último día suma el regreso
+const tarifa = (a, b) => { const p = zAct()?.pasajes || {}; return a === b ? 0 : p[a + '|' + b] ?? p[b + '|' + a]; };
+const cent = x => Math.round(x * 100);
+// Montos de cada día con ciudad. El primer tramo parte de la ciudad de salida y el último día suma el regreso
 function plan() {
-  const con = visibles().filter(i => dia(i).ciudad), r = {}; let antes = 'Lima';
+  const con = visibles().filter(i => dia(i).ciudad), r = {}; let antes = '@';
   con.forEach((i, n) => {
-    const d = dia(i), ult = n === con.length - 1, tr = [];
-    if (d.ciudad !== antes) tr.push([antes, d.ciudad]);
-    if (ult && d.ciudad !== 'Lima') tr.push([d.ciudad, 'Lima']); // trabaja y regresa el mismo día
-    const m = tr.map(([a, b]) => tarifa(a, b)), falta = m.some(x => x === undefined), clave = tr.join('|');
-    r[i] = {ult, tr, m, falta, clave, h: d.ciudad === 'Lima' || ult && !CONFIG.hospedajeUltimoDia ? 0 : CONFIG.hospedaje * 100, a: d.ciudad === 'Lima' && antes === 'Lima' ? 0 : CONFIG.alimentacion * 100,
-      p: falta ? (d.tramo === clave ? leer(d.pasaje) : null) : m.reduce((x, y) => x + y, 0) * 100};
-    antes = d.ciudad;
+    const d = dia(i), c = d.ciudad, ult = n === con.length - 1, tr = [], dom = !as.domingos && deIso(i).getDay() === 0;
+    if (c !== antes) tr.push([antes, c]);
+    if (ult && c !== '@') tr.push([c, '@']); // trabaja y regresa el mismo día
+    const m = tr.map(([a, b]) => tarifa(a, b)), falta = m.some(x => x === undefined), k = tr.map(t => t.map(nom)).join('|');
+    r[i] = {ult, tr, m, falta, clave: k,
+      h: dom || c === '@' || ult && !as.hospUltimo ? 0 : cent(as.hospedaje),
+      a: dom || c === '@' && (antes === '@' || !as.alimRegreso) ? 0 : cent(as.alimentacion),
+      p: falta ? (d.tramo === k ? leer(d.pasaje) : null) : m.reduce((x, y) => x + cent(y), 0)};
+    antes = c;
   });
   return r;
 }
-// El último día queda como regreso a Lima, salvo que ella ponga otra cosa
+// El último día queda como regreso, salvo que el asesor ponga otra cosa
 function ponerRegreso() {
   for (const [i, d] of Object.entries(e.dias)) if (d.auto && i !== e.fin) delete e.dias[i];
-  if (e.fin && e.fin !== e.ini && !dia(e.fin).ciudad && !dia(e.fin).no) Object.assign(dia(e.fin), {ciudad: 'Lima', auto: true});
+  if (e.fin && e.fin !== e.ini && !dia(e.fin).ciudad && !dia(e.fin).no) Object.assign(dia(e.fin), {ciudad: '@', auto: true});
 }
 function cuentas(dd = visibles()) {
   const pl = plan(); let h = 0, a = 0, m = 0;
   for (const i of dd) if (pl[i]) { h += pl[i].h; a += pl[i].a; m += pl[i].p ?? 0; }
-  const s = e.saldos.reduce((t, x) => t + (leer(x.monto) ?? 0), 0);
-  return {h, a, m, v: h + a + m, s, t: h + a + m + s};
+  return {h, a, m, t: h + a + m};
 }
 function totales() {
   const c = cuentas();
   $('total').textContent = 'S/ ' + soles(c.t);
-  $('resumen').innerHTML = [['Hospedaje', c.h], ['Alimentación', c.a], ['Pasajes', c.m], ...(c.s ? [['Saldos a favor', c.s]] : [])]
+  $('resumen').innerHTML = [['Hospedaje', c.h], ['Alimentación', c.a], ['Pasajes', c.m]]
     .map(([k, v]) => `<dt>${k}</dt><dd>S/ ${soles(v)}</dd>`).join('') + `<dt class="t">Total a abonar</dt><dd class="t">S/ ${soles(c.t)}</dd>`;
   for (const [i, x] of Object.entries(plan())) if ($('sub-' + i)) $('sub-' + i).textContent = 'S/ ' + soles(x.h + x.a + (x.p ?? 0));
   guardarBorrador();
 }
 function pintar() {
-  $('quien').textContent = CONFIG.vendedor;
-  $('zona').innerHTML = Object.keys(CONFIG.zonas).map(z => `<button data-zona="${esc(z)}" aria-pressed="${z === e.zona}">${esc(z)}</button>`).join('');
+  $('sub').textContent = 'Responsable: ' + as.nombre;
+  $('zona').innerHTML = as.zonas.map(zonaDe).map(z => `<button data-zona="${z.id}" aria-pressed="${z.id === e.zona}">${esc(z.nombre)}</button>`).join('');
   const v = visibles(), pl = plan();
-  $('bloque-saldos').hidden = !CONFIG.pedirSaldos;
   $('f-txt').textContent = v.length ? rango(e.ini, e.fin) : 'Seleccionar en el calendario';
   $('f-sub').textContent = v.length ? cuantos(v.length) + ', del ' + LARGO[deIso(e.ini).getDay()] + ' al ' + LARGO[deIso(e.fin).getDay()] : 'Fecha de salida y fecha de regreso';
   $('sin-fechas').hidden = !!v.length;
   $('dias').innerHTML = v.map(i => {
     const d = dia(i), f = deIso(i), n = `<span>${DIA[f.getDay()]} ${f.getDate()}</span>`;
     if (!d.ciudad) return `<li><button class="ciudad" data-dia="${i}">${n}<span class="no"${d.no ? ' style="color:var(--soft)"' : ''}>${d.no ? 'Sin viaje' : 'Seleccionar ciudad'}</span></button></li>`;
-    const x = pl[i], ir = ([a, b]) => b === 'Lima' ? 'Regreso a Lima' : a + ' a ' + b;
-    const filas = [['Hospedaje', x.h ? 'S/ ' + soles(x.h) : 'No corresponde'], ['Alimentación', 'S/ ' + soles(x.a)],
-      ...(x.falta ? [] : x.tr.length ? x.tr.map((t, n) => ['Pasaje: ' + ir(t), 'S/ ' + soles(x.m[n] * 100)]) : [['Pasaje: sin traslado', 'S/ 0.00']])];
-    return `<li class="va"><button class="ciudad" data-dia="${i}">${n}<span class="si">${d.ciudad === 'Lima' ? 'Regreso a Lima' : esc(d.ciudad)}</span><em id="sub-${i}"></em></button>
+    const x = pl[i], ir = ([a, b]) => b === '@' ? 'Regreso a ' + base() : nom(a) + ' a ' + b;
+    const filas = [['Hospedaje', x.h ? 'S/ ' + soles(x.h) : 'No corresponde'], ['Alimentación', x.a ? 'S/ ' + soles(x.a) : 'No corresponde'],
+      ...(x.falta ? [] : x.tr.length ? x.tr.map((t, n) => ['Pasaje: ' + ir(t), 'S/ ' + soles(cent(x.m[n]))]) : [['Pasaje: sin traslado', 'S/ 0.00']])];
+    return `<li class="va"><button class="ciudad" data-dia="${i}">${n}<span class="si">${d.ciudad === '@' ? 'Regreso a ' + esc(base()) : esc(d.ciudad)}</span><em id="sub-${i}"></em></button>
       <div class="det">${filas.map(([k, m]) => `<div class="fi"><span>${esc(k)}</span><b>${m}</b></div>`).join('')}
       ${x.falta ? `<div class="plata"><label for="pas-${i}">Pasaje: ${esc(x.tr.map(ir).join(' y '))}</label>S/ <input id="pas-${i}" data-pas="${i}" inputmode="decimal" autocomplete="off" maxlength="8" value="${esc(d.tramo === x.clave ? d.pasaje : '')}"></div>
       <p class="err" id="err-${i}" hidden>Indique el costo del pasaje. Si no hay gasto, escriba 0.</p>` : ''}</div></li>`;
-  }).join('');
-  $('saldos').innerHTML = e.saldos.map((s, k) => {
-    return `<div class="saldo"><label for="sal-s-${k}">Fechas del viaje anterior</label><button class="cuando" id="sal-s-${k}" data-cuando="${k}">${s.ini ? rango(s.ini, s.fin) : 'Seleccionar en el calendario'}</button>
-    <label for="sal-m-${k}">Monto pendiente</label><div class="plata">S/ <input id="sal-m-${k}" data-salm="${k}" inputmode="decimal" autocomplete="off" maxlength="8" value="${esc(s.monto)}"></div><button data-quitar="${k}">Quitar</button>
-    <p class="err" id="err-s-${k}" style="grid-column:1/-1" hidden>Indique las fechas y el monto, o quite este saldo.</p></div>`;
   }).join('');
   totales();
 }
@@ -278,7 +326,7 @@ $('zona').onclick = ev => {
   else { e.zona = z; pintar(); }
 };
 
-// Calendario: sirve para el viaje y para cada saldo. Primer toque = salida, segundo = regreso
+// Calendario. Primer toque = salida, segundo = regreso
 let sel = {a: '', b: ''}, mes, alElegir;
 function verCal() {
   $('cal-t').textContent = !sel.a ? 'Seleccione la fecha de salida' : !sel.b ? 'Seleccione la fecha de regreso' : 'Verifique las fechas';
@@ -313,38 +361,28 @@ $('dias').onclick = ev => {
   if (!e.zona) return falla('Primero seleccione la zona de viaje.', $('zona'));
   abierto = b.dataset.dia;
   $('hoja-t').textContent = (deIso(abierto).getDay() ? 'Ciudad de trabajo del ' : 'Ciudad de permanencia del ') + nombre(abierto);
-  $('ops').innerHTML = ['Lima', ...CONFIG.zonas[e.zona]].map((c, n) => `<button data-c="${esc(c)}" aria-pressed="${c === dia(abierto).ciudad}">${n ? esc(c) : 'Regreso a Lima'}</button>`).join('');
+  $('ops').innerHTML = ['@', ...zAct().ciudades].map((c, n) => `<button data-c="${esc(c)}" aria-pressed="${c === dia(abierto).ciudad}">${n ? esc(c) : 'Regreso a ' + esc(base())}</button>`).join('');
   $('otra-in').value = ''; $('hoja').showModal(); $('hoja').scrollTop = 0;
 };
 const elegir = c => { if (c) Object.assign(dia(abierto), {ciudad: c, no: false, auto: false}); else e.dias[abierto] = {...vacio(), no: true}; $('hoja').close(); $('err-dias').hidden = true; pintar(); document.querySelector(`[data-dia="${abierto}"]`)?.focus({preventScroll: true}); };
 $('ops').onclick = ev => { const c = ev.target.closest('[data-c]')?.dataset.c; if (c) elegir(c); };
-$('otra').onsubmit = ev => { ev.preventDefault(); const c = $('otra-in').value.trim(); if (c) elegir(['Lima', ...Object.values(CONFIG.zonas).flat()].find(x => plano(x) === plano(c)) || c[0].toUpperCase() + c.slice(1)); else $('otra-in').focus(); };
+$('otra').onsubmit = ev => { ev.preventDefault(); const c = $('otra-in').value.trim(); if (c) elegir(plano(c) === plano(base()) ? '@' : zAct().ciudades.find(x => plano(x) === plano(c)) || c[0].toUpperCase() + c.slice(1)); else $('otra-in').focus(); };
 $('no-viajo').onclick = () => elegir(''); $('cerrar').onclick = () => $('hoja').close();
 $('hoja').onclick = ev => { if (ev.target === $('hoja')) $('hoja').close(); };
 $('dias').oninput = ev => { const i = ev.target.dataset.pas; if (i == null) return; Object.assign(dia(i), {pasaje: ev.target.value, tramo: plan()[i].clave}); ev.target.removeAttribute('aria-invalid'); $('err-' + i).hidden = true; totales(); };
 
-const fechasSaldo = k => abrirCal(e.saldos[k].ini, e.saldos[k].fin, (a, b) => { Object.assign(e.saldos[k], {ini: a, fin: b}); pintar(); $('sal-m-' + k).focus(); });
-$('mas-saldo').onclick = () => { e.saldos.push({ini: '', fin: '', monto: ''}); pintar(); fechasSaldo(e.saldos.length - 1); };
-$('saldos').oninput = ev => {
-  const {salm} = ev.target.dataset;
-  if (salm != null) { e.saldos[salm].monto = ev.target.value; ev.target.removeAttribute('aria-invalid'); $('err-s-' + salm).hidden = true; }
-  totales();
-};
-$('saldos').onclick = ev => { const c = ev.target.closest('[data-cuando]')?.dataset.cuando; if (c != null) return fechasSaldo(+c); const k = ev.target.closest('[data-quitar]')?.dataset.quitar; if (k != null) conDeshacer('Se quitó el saldo.', () => e.saldos.splice(k, 1)); };
-$('borrar').onclick = () => { conDeshacer('Se borraron los datos.', () => { e = nuevo(); }); scrollTo(0, 0); };
+$('borrar').onclick = () => { conDeshacer('Se borraron los datos.', () => { e = nuevo(); ajustarZona(); }); scrollTo(0, 0); };
 
 function falla(txt, donde) { avisar(txt); donde?.scrollIntoView({block: 'center'}); }
 function revisar() {
   if (!e.zona) { falla('Seleccione la zona de viaje.', $('zona')); return false; }
   if (!e.fin) { falla('Seleccione las fechas del viaje.', $('fechas')); return false; }
   const con = visibles().filter(i => dia(i).ciudad), pl = plan(), libre = visibles().find(i => !dia(i).ciudad && !dia(i).no);
-  if (!con.some(i => dia(i).ciudad !== 'Lima')) { $('err-dias').textContent = 'Seleccione la ciudad de al menos un día.'; $('err-dias').hidden = false; falla('Seleccione la ciudad de al menos un día.', $('dias')); return false; }
+  if (!con.some(i => dia(i).ciudad !== '@')) { $('err-dias').textContent = 'Seleccione la ciudad de al menos un día.'; $('err-dias').hidden = false; falla('Seleccione la ciudad de al menos un día.', $('dias')); return false; }
   if (libre) { const t = 'Falta completar el ' + nombre(libre) + '. Seleccione la ciudad o marque "Sin viaje ese día".'; $('err-dias').textContent = t; $('err-dias').hidden = false; falla(t, document.querySelector(`[data-dia="${libre}"]`)); return false; }
-  const malos = con.filter(i => pl[i].p === null), malS = e.saldos.map((s, k) => k).filter(k => !e.saldos[k].ini || !leer(e.saldos[k].monto));
+  const malos = con.filter(i => pl[i].p === null);
   for (const i of malos) { $('err-' + i).hidden = false; $('pas-' + i).setAttribute('aria-invalid', 'true'); }
-  for (const k of malS) { $('err-s-' + k).hidden = false; if (!leer(e.saldos[k].monto)) $('sal-m-' + k).setAttribute('aria-invalid', 'true'); }
   if (malos.length) { falla('Falta el costo del pasaje del ' + nombre(malos[0]) + '.', $('pas-' + malos[0])); return false; }
-  if (malS.length) { falla('Complete las fechas y el monto del saldo.', $('sal-m-' + malS[0])); return false; }
   return true;
 }
 
@@ -363,10 +401,10 @@ function hacerPdf() {
   const AZ = [6,12,108], RO = [230,0,0], CL = [226,228,244], X = 14;
   doc.setTextColor(...RO); doc.setFont('helvetica', 'bolditalic'); doc.setFontSize(13); doc.text('KING BRAKE', X, 13);
   doc.setTextColor(...AZ); T('Programa de viaje y viáticos', X, 21, {b: 1, s: 18}); doc.setTextColor(0);
-  T('Responsable', X, 30); T(CONFIG.vendedor, X + 32, 30, {b: 1, s: 13});
-  T('Zona', X, 37); T(e.zona, X + 32, 37, {b: 1, s: 13});
+  T('Responsable', X, 30); T(as.nombre, X + 32, 30, {b: 1, s: 13});
+  T('Zona', X, 37); T(zAct().nombre, X + 32, 37, {b: 1, s: 13});
   let y = 43;
-  const filas = [['Viáticos (' + rango(e.ini, e.fin) + ')', c.v], ...e.saldos.map(s => ['Saldo a favor al vendedor (' + rango(s.ini, s.fin) + ')', leer(s.monto)])];
+  const filas = [['Viáticos (' + rango(e.ini, e.fin) + ')', c.t]];
   const alto = Math.min(8, 66 / (filas.length + 1));
   for (const [k, m] of filas) { C(X, y, 96, alto, k, {a: 'left'}); C(X + 96, y, 36, alto, 'S/ ' + soles(m), {a: 'right'}); y += alto; }
   C(X, y, 96, alto, 'Total a abonar', {a: 'left', b: 1, f: RO}); C(X + 96, y, 36, alto, 'S/ ' + soles(c.t), {a: 'right', b: 1, f: RO});
@@ -382,20 +420,19 @@ function hacerPdf() {
     const fila = (k, f, tot, o = {}) => { C(X, y, w0, h, k, {a: 'left', b: 1, ...(o.k || {})}); t.forEach((i, n) => C(X + w0 + n * w, y, w, h, f(i), o)); C(X + w0 + W, y, wt, h, tot, {b: 1, f: o.ft || [242,242,242]}); y += h; };
     const D = (i, fn) => pl[i] ? fn(pl[i]) : '';
     fila(largo ? 'Semana ' + (q + 1) : 'Día', i => DIA[deIso(i).getDay()].toUpperCase() + ' ' + p2(deIso(i).getDate()), 'TOTAL', {b: 1, f: AZ, ft: AZ, k: {f: AZ}});
-    fila('Ciudad', i => dia(i).ciudad === 'Lima' ? 'Lima (regreso)' : dia(i).ciudad || '-', '', {b: 1});
+    fila('Ciudad', i => dia(i).ciudad === '@' ? base() + ' (regreso)' : dia(i).ciudad || '-', '', {b: 1});
     fila('Hospedaje', i => D(i, d => soles(d.h)), soles(s.h));
     fila('Alimentación', i => D(i, d => soles(d.a)), soles(s.a));
     fila('Mov. interprovincial', i => D(i, d => soles(d.p ?? 0)), soles(s.m));
-    C(X, y, w0 + W, h, largo ? 'Total semana ' + (q + 1) : 'Total viáticos', {a: 'right', b: 1}); C(X + w0 + W, y, wt, h, soles(s.v), {b: 1, f: CL});
+    C(X, y, w0 + W, h, largo ? 'Total semana ' + (q + 1) : 'Total viáticos', {a: 'right', b: 1}); C(X + w0 + W, y, wt, h, soles(s.t), {b: 1, f: CL});
     y += h + (q < tramos.length - 1 ? 4 : 0);
   });
   const n = new Date(); doc.setTextColor(90); T('Generado el ' + p2(n.getDate()) + '/' + p2(n.getMonth() + 1) + '/' + n.getFullYear() + '. Montos según tarifa; el gasto real se liquida con la rendición de gastos.', X, y + 7, {s: 9});
   const limpio = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_');
-  return new File([doc.output('blob')], 'Viaticos_' + limpio(CONFIG.vendedor) + '_' + limpio(rango(e.ini, e.fin)) + '_' + b.getFullYear() + '.pdf', {type: 'application/pdf'});
+  return new File([doc.output('blob')], 'Viaticos_' + limpio(as.nombre) + '_' + limpio(rango(e.ini, e.fin)) + '_' + b.getFullYear() + '.pdf', {type: 'application/pdf'});
 }
 
 // Dentro de Claude la descarga pasa por su propio permiso; fuera se usa el menú Compartir del celular
-const enClaude = !!window.claude?.use;
 let bajadas = null;
 if (enClaude) claude.use('downloads').then(d => bajadas = d);
 const comparte = f => !enClaude && !!navigator.canShare?.({files: [f]});
@@ -419,10 +456,265 @@ function preparar() {
 $('enviar').onclick = async () => {
   const f = preparar(); if (!f) return;
   if (!comparte(f)) return bajar(f);
-  try { await navigator.share({files: [f], title: 'Cronograma de viaje', text: 'Cronograma de viaje ' + e.zona + ' (' + rango(e.ini, e.fin) + '). Total a abonar: S/ ' + soles(cuentas().t)}); }
+  try { await navigator.share({files: [f], title: 'Cronograma de viaje', text: 'Cronograma de viaje de ' + as.nombre + ', ' + zAct().nombre + ' (' + rango(e.ini, e.fin) + '). Total a abonar: S/ ' + soles(cuentas().t)}); }
   catch (x) { if (x?.name !== 'AbortError') bajar(f); }
 };
 $('guardar').onclick = () => { const f = preparar(); if (f) bajar(f); };
-pintar();
+// ---------- Configuración: servidor, copia guardada y modo de prueba ----------
+const LS = {leer: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poner: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+const COPIA = 'kb-viaticos-config', DEMO = 'kb-viaticos-prueba', copia = o => JSON.parse(JSON.stringify(o));
+let codigo = '', sinRed = false, ultimaCarga = 0;
+
+// En modo de prueba responde igual que el servidor, pero guarda solo en este dispositivo
+function servidorDePrueba(p) {
+  const d = LS.leer(DEMO) || {version: 0, config: null, codigo: 'prueba'};
+  if (p) {
+    if (p.codigo !== d.codigo) return {ok: false, error: 'codigo'};
+    if (p.accion === 'guardar') { d.version++; d.config = p.config; d.fecha = new Date().toISOString(); }
+    if (p.accion === 'codigo') d.codigo = p.nuevo;
+    LS.poner(DEMO, d);
+  }
+  return {ok: true, version: d.version, config: d.config, fecha: d.fecha || ''};
+}
+async function pedir(p) {
+  if (PRUEBA) return servidorDePrueba(p);
+  // Texto simple: así el navegador no exige permisos previos que Apps Script no responde
+  const r = await fetch(SERVIDOR, p ? {method: 'POST', body: JSON.stringify(p)} : {cache: 'no-store'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+const PROBLEMA = {
+  codigo: 'El código no es correcto.', bloqueado: 'Se superó el número de intentos. Espere 15 minutos.',
+  'sin-codigo': 'Falta definir el código inicial en Google Apps Script.', red: 'No hay conexión con el servidor. Inténtelo nuevamente.'
+};
+const problema = x => PROBLEMA[x.error] || x.detalle || 'No se pudo completar la acción. Inténtelo nuevamente.';
+async function mandar(p) { try { return await pedir({...p, codigo: p.codigo ?? codigo}); } catch { return {ok: false, error: 'red'}; } }
+
+function usar(r) {
+  cfg = r.config || copia(INICIAL); version = r.version; fechaCfg = r.fecha || '';
+  if (!PRUEBA) LS.poner(COPIA, {config: r.config, version, fecha: fechaCfg});
+}
+async function cargar() {
+  ultimaCarga = Date.now();
+  try { const r = await pedir(); if (!r.ok) throw 0; sinRed = false; if (cfg && r.version === version) { pintarEstado(); return; } usar(r); }
+  catch { sinRed = true; if (!cfg) usar({config: null, version: 0}); }
+  if (!$('editor').hidden) { pintarEstado(); return; } // no se interrumpe una edición
+  mostrar(true);
+}
+const fechaTxt = f => { const d = new Date(f); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+function pintarEstado() {
+  const t = PRUEBA ? 'Modo de prueba: los cambios se guardan solo en este dispositivo.' + ((LS.leer(DEMO)?.codigo || 'prueba') === 'prueba' ? ' Código de administrador: prueba' : '')
+    : sinRed ? 'No se pudo consultar la configuración actual. Se usan los últimos montos guardados' + (fechaCfg ? ' (' + fechaTxt(fechaCfg) + ')' : '') + '.' : '';
+  $('estado').hidden = !t; $('estado-t').textContent = t;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultimaCarga > 60000) cargar(); });
+
+// ---------- Pantallas: inicio, #asesor-<id>, #admin, #admin-asesor-<id>, #admin-zona-<id> ----------
+const FLECHA = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4 7 7-7 7"/></svg>';
+const fila = (ir, t, s) => `<button class="fila" data-ir="${ir}"><span><b>${esc(t)}</b><small>${esc(s)}</small></span>${FLECHA}</button>`;
+const ir = h => { if (location.hash === '#' + h || !h && !location.hash) mostrar(); else location.hash = h; };
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-ir]'); if (b) ir(b.dataset.ir); });
+addEventListener('hashchange', () => mostrar());
+
+let ed = null;
+function mostrar(quieto) {
+  if (!cfg) return;
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^asesor-(.+)$/.exec(h), x = /^admin-(asesor|zona)-(.+)$/.exec(h);
+  const antes = as?.id; as = m && cfg.asesores.find(a => a.id === m[1]) || null;
+  const vista = as ? 'viaje' : /^admin/.test(h) ? 'admin' : 'inicio';
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  for (const v of ['inicio', 'viaje', 'admin']) $('v-' + v).hidden = v !== vista;
+  $('pie').hidden = vista !== 'viaje'; $('pie-ed').hidden = true; $('volver').hidden = vista === 'inicio';
+  $('tit').textContent = vista === 'admin' ? 'Administración' : 'Cronograma de viaje';
+  $('volver-t').textContent = vista === 'viaje' ? 'Cambiar de asesor' : x && codigo ? 'Volver al panel' : 'Inicio';
+  if (vista !== 'admin' || !x) { if (ed?.cambio) { const g = ed; avisar('No se guardaron los cambios de "' + (g.nombre || 'nuevo registro') + '".', 'Recuperar', () => { recuperado = g; ir('admin-' + g.tipo + '-' + (g.id || 'nuevo')); }); } ed = null; }
+  if (vista === 'viaje') { if (antes !== as.id) abrirBorrador(); else ajustarZona(); pintar(); }
+  if (vista === 'inicio') {
+    $('sub').textContent = 'Registro de viajes y viáticos del equipo comercial.';
+    $('asesores').innerHTML = cfg.asesores.map(a => fila('asesor-' + a.id, a.nombre, a.zonas.map(z => zonaDe(z).nombre).join(' y '))).join('') || '<p class="nota">Aún no hay asesores registrados.</p>';
+  }
+  if (vista === 'admin') {
+    $('login').hidden = !!codigo; $('panel').hidden = !codigo || !!x; $('editor').hidden = !codigo || !x; $('editor').innerHTML = '';
+    $('sub').textContent = !codigo ? 'Acceso restringido.' : x ? 'Los cambios se aplican al guardar.' : 'Asesores, zonas y montos.';
+    if (codigo && x) editar(x[1], x[2]); else if (codigo) pintarPanel();
+  }
+  pintarEstado();
+  if (!quieto) scrollTo(0, 0);
+}
+$('volver').onclick = () => ir(/^#admin-/.test(location.hash) && codigo ? 'admin' : '');
+$('ir-admin').onclick = () => ir('admin');
+
+// ---------- Administrador ----------
+const errorEn = (id, t) => { $(id).textContent = t; $(id).hidden = !t; };
+async function ocupado(b, fn) { const t = b.textContent; b.disabled = true; b.textContent = 'Un momento...'; try { return await fn(); } finally { b.disabled = false; b.textContent = t; } }
+$('login').onsubmit = async ev => {
+  ev.preventDefault(); const c = $('cod').value; if (!c) return errorEn('cod-err', 'Escriba el código.');
+  errorEn('cod-err', '');
+  const r = await ocupado($('entrar'), () => mandar({accion: 'entrar', codigo: c}));
+  if (!r.ok) return errorEn('cod-err', problema(r));
+  codigo = c; $('cod').value = ''; sinRed = false; usar(r); mostrar();
+};
+$('salir').onclick = () => { codigo = ''; ir(''); };
+$('f-cod').onsubmit = async ev => {
+  ev.preventDefault(); const a = $('cod1').value, b = $('cod2').value;
+  if (a.length < 6) return errorEn('cod2-err', 'El código debe tener al menos 6 caracteres.');
+  if (a !== b) return errorEn('cod2-err', 'Los códigos no coinciden.');
+  errorEn('cod2-err', '');
+  const r = await ocupado(ev.target.querySelector('button'), () => mandar({accion: 'codigo', nuevo: a}));
+  if (!r.ok) return errorEn('cod2-err', problema(r));
+  codigo = a; $('cod1').value = $('cod2').value = ''; $('det-cod').open = false; pintarEstado(); avisar('Se cambió el código de administrador.');
+};
+const pares = z => { const c = ['@', ...z.ciudades], r = []; c.forEach((a, i) => c.slice(i + 1).forEach(b => r.push([a, b]))); return r; };
+const faltan = z => pares(z).filter(([a, b]) => (z.pasajes[a + '|' + b] ?? z.pasajes[b + '|' + a]) === undefined).length;
+function pintarPanel() {
+  $('l-asesores').innerHTML = cfg.asesores.map(a => fila('admin-asesor-' + a.id, a.nombre, a.zonas.map(z => zonaDe(z).nombre).join(' y ') + '. Hospedaje S/ ' + soles(cent(a.hospedaje)) + ', alimentación S/ ' + soles(cent(a.alimentacion)))).join('');
+  $('l-zonas').innerHTML = cfg.zonas.map(z => { const f = faltan(z); return fila('admin-zona-' + z.id, z.nombre, z.ciudades.length + (z.ciudades.length === 1 ? ' ciudad' : ' ciudades') + (f ? (f === 1 ? '. Falta 1 pasaje' : '. Faltan ' + f + ' pasajes') : '. Pasajes completos')); }).join('');
+  $('ult').textContent = fechaCfg ? 'Última modificación: ' + fechaTxt(fechaCfg) : '';
+}
+$('mas-asesor').onclick = () => cfg.zonas.length ? ir('admin-asesor-nuevo') : avisar('Primero agregue una zona.');
+$('mas-zona').onclick = () => ir('admin-zona-nuevo');
+
+let recuperado = null, serie = 0;
+function editar(tipo, id) {
+  const de = id === 'nuevo' ? null : cfg[tipo === 'zona' ? 'zonas' : 'asesores'].find(q => q.id === id);
+  if (id !== 'nuevo' && !de) return ir('admin');
+  if (recuperado) { ed = recuperado; recuperado = null; }
+  else if (tipo === 'asesor') ed = de ? {...copia(de), hospedaje: String(de.hospedaje), alimentacion: String(de.alimentacion), tipo} : {tipo, id: '', nombre: '', zonas: [], hospedaje: '60', alimentacion: '40', hospUltimo: false, alimRegreso: true, domingos: true};
+  else {
+    // Las ciudades llevan una clave interna para que cambiar un nombre no pierda sus pasajes
+    const cs = (de?.ciudades || []).map(n => ({k: 'c' + ++serie, n})), k = n => n === '@' ? '@' : cs.find(c => c.n === n)?.k, ps = {};
+    for (const [p, v] of Object.entries(de?.pasajes || {})) { const [a, b] = p.split('|').map(k); if (a && b) ps[a + '|' + b] = String(v); }
+    ed = {tipo, id: de?.id || '', nombre: de?.nombre || '', base: de?.base || 'Lima', cs, ps};
+  }
+  $('pie-ed').hidden = false; tipo === 'asesor' ? pintarAsesor() : pintarZona();
+}
+const casilla = (id, t, v) => `<label class="chk"><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${esc(t)}</span></label>`;
+const borrarBtn = t => ed.id ? `<button type="button" class="gris" id="ed-borrar" style="margin-top:28px;color:var(--red)">${t}</button>` : '';
+function pintarAsesor() {
+  $('editor').innerHTML = `<h2>${ed.id ? 'Editar asesor' : 'Nuevo asesor'}</h2>
+    <label class="l" for="a-nom">Nombre</label><input class="campo" id="a-nom" maxlength="40" autocomplete="off" value="${esc(ed.nombre)}">
+    <h2>Zonas asignadas</h2>${cfg.zonas.map(z => casilla('a-z-' + z.id, z.nombre, ed.zonas.includes(z.id))).join('')}
+    <h2>Montos predeterminados</h2><div class="dos"><div><label class="l" for="a-hos" style="margin-top:0">Hospedaje por noche (S/)</label><input class="campo" id="a-hos" inputmode="decimal" maxlength="8" autocomplete="off" value="${esc(ed.hospedaje)}"></div>
+    <div><label class="l" for="a-ali" style="margin-top:0">Alimentación por día (S/)</label><input class="campo" id="a-ali" inputmode="decimal" maxlength="8" autocomplete="off" value="${esc(ed.alimentacion)}"></div></div>
+    <p class="nota" style="margin:10px 0 0">Los pasajes se editan en cada zona.</p>
+    <h2>Reglas</h2>${casilla('a-r1', 'Pagar hospedaje el último día, aunque regrese', ed.hospUltimo)}${casilla('a-r2', 'Pagar alimentación el día que solo regresa', ed.alimRegreso)}${casilla('a-r3', 'Pagar hospedaje y alimentación los domingos', ed.domingos)}
+    <p class="err" id="ed-err" role="alert" hidden></p>${borrarBtn('Eliminar asesor')}`;
+}
+const SVG = d => `<svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function pintarZona() {
+  $('editor').innerHTML = `<h2>${ed.id ? 'Editar zona' : 'Nueva zona'}</h2>
+    <label class="l" for="z-nom">Nombre de la zona</label><input class="campo" id="z-nom" maxlength="40" autocomplete="off" value="${esc(ed.nombre)}">
+    <label class="l" for="z-base">Ciudad de salida y regreso</label><input class="campo" id="z-base" maxlength="28" autocomplete="off" value="${esc(ed.base)}">
+    <h2>Ciudades</h2><p class="nota">Ordene de la más cercana a la más lejana.</p><div id="z-cs"></div>
+    <div class="mc"><input class="campo" id="z-mas" maxlength="28" autocomplete="off" placeholder="Nueva ciudad" aria-label="Nueva ciudad"><button type="button" id="z-ag">Agregar</button></div>
+    <h2>Pasajes en soles</h2><p class="nota">Cada monto vale de ida y de vuelta. Si deja uno vacío, el asesor lo escribirá en su cronograma.</p><div id="z-ps"></div>
+    <p class="err" id="ed-err" role="alert" hidden></p>${borrarBtn('Eliminar zona')}`;
+  pintarCiudades();
+}
+function pintarCiudades() {
+  const c = ed.cs, n = c.length;
+  $('z-cs').innerHTML = c.map((x, i) => `<div class="cd"><input class="campo" id="z-c-${x.k}" data-cn="${x.k}" maxlength="28" autocomplete="off" aria-label="Ciudad ${i + 1}" value="${esc(x.n)}">
+    <button type="button" data-sube="${i}" aria-label="Subir ${esc(x.n)}"${i ? '' : ' disabled style="opacity:.3"'}>${SVG('m4 14 7-7 7 7')}</button><button type="button" data-baja="${i}" aria-label="Bajar ${esc(x.n)}"${i < n - 1 ? '' : ' disabled style="opacity:.3"'}>${SVG('m4 8 7 7 7-7')}</button><button type="button" data-saca="${i}" aria-label="Quitar ${esc(x.n)}">${SVG('m5 5 12 12M17 5 5 17')}</button></div>`).join('');
+  pintarPasajes();
+}
+const llave = (a, b) => b + '|' + a in ed.ps ? b + '|' + a : a + '|' + b;
+function pintarPasajes() {
+  const c = [{k: '@', n: ed.base || 'Ciudad de salida'}, ...ed.cs];
+  $('z-ps').innerHTML = ed.cs.length ? c.slice(0, -1).map((a, i) => `<fieldset><legend>Entre ${esc(a.n)} y</legend><div class="ps">${c.slice(i + 1).map(b => { const k = llave(a.k, b.k); return `<label><span>${esc(b.n)}</span>S/<input class="campo" id="z-p-${a.k === '@' ? 'b' : a.k}-${b.k}" data-pa="${k}" inputmode="decimal" maxlength="8" autocomplete="off" placeholder=" " value="${esc(ed.ps[k] ?? '')}"></label>`; }).join('')}</div></fieldset>`).join('') : '<p class="nota">Agregue ciudades para registrar los pasajes.</p>';
+}
+$('editor').oninput = ev => {
+  const t = ev.target, d = t.dataset; if (t.id === 'z-mas') return;
+  ed.cambio = true; t.removeAttribute('aria-invalid'); $('ed-err').hidden = true;
+  if (d.cn) { ed.cs.find(c => c.k === d.cn).n = t.value; pintarPasajes(); }
+  else if (d.pa) ed.ps[d.pa] = t.value;
+  else if (t.id === 'a-nom' || t.id === 'z-nom') ed.nombre = t.value;
+  else if (t.id === 'z-base') { ed.base = t.value; pintarPasajes(); }
+  else if (t.id === 'a-hos') ed.hospedaje = t.value;
+  else if (t.id === 'a-ali') ed.alimentacion = t.value;
+  else if (t.id === 'a-r1') ed.hospUltimo = t.checked;
+  else if (t.id === 'a-r2') ed.alimRegreso = t.checked;
+  else if (t.id === 'a-r3') ed.domingos = t.checked;
+  else if (t.id.startsWith('a-z-')) { const z = t.id.slice(4); ed.zonas = cfg.zonas.map(q => q.id).filter(q => q === z ? t.checked : ed.zonas.includes(q)); }
+};
+function agregarCiudad() {
+  const n = $('z-mas').value.trim(); if (!n) return $('z-mas').focus();
+  if ([ed.base, ...ed.cs.map(c => c.n)].some(x => plano(x) === plano(n))) return avisar(n + ' ya figura en la zona.');
+  ed.cs.push({k: 'c' + ++serie, n}); ed.cambio = true; $('z-mas').value = ''; pintarCiudades(); $('z-mas').focus();
+}
+$('editor').onkeydown = ev => { if (ev.key === 'Enter' && ev.target.id === 'z-mas') { ev.preventDefault(); agregarCiudad(); } };
+$('editor').onclick = ev => {
+  const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (b.id === 'z-ag') return agregarCiudad();
+  if (b.id === 'ed-borrar') return pedirBorrado();
+  const mueve = (i, j) => { const c = ed.cs; [c[i], c[j]] = [c[j], c[i]]; ed.cambio = true; pintarCiudades(); };
+  if (d.sube) mueve(+d.sube, d.sube - 1); else if (d.baja) mueve(+d.baja, +d.baja + 1);
+  else if (d.saca) { const i = +d.saca, x = ed.cs[i], de = ed; ed.cs.splice(i, 1); ed.cambio = true; pintarCiudades(); avisar('Se quitó ' + (x.n || 'la ciudad') + '.', 'Deshacer', () => { if (ed === de) { ed.cs.splice(i, 0, x); pintarCiudades(); } }); }
+};
+$('ed-no').onclick = () => ir('admin');
+const nuevoId = (n, l) => { const b = plano(n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'registro'; let i = b, k = 2; while (i === 'nuevo' || l.some(x => x.id === i)) i = b + '-' + k++; return i; };
+const malEn = (t, id) => { errorEn('ed-err', t); avisar(t); const x = id && $(id); if (x) { x.setAttribute('aria-invalid', 'true'); x.focus(); } return null; };
+
+// Devuelve el registro listo para guardar, o null si falta algo
+function armar() {
+  const l = cfg[ed.tipo === 'zona' ? 'zonas' : 'asesores'], n = ed.nombre.trim(), que = ed.tipo === 'zona' ? 'z-nom' : 'a-nom';
+  if (!n) return malEn('Escriba el nombre.', que);
+  if (l.some(x => x.id !== ed.id && plano(x.nombre) === plano(n))) return malEn('Ya existe un registro con ese nombre.', que);
+  const id = ed.id || nuevoId(n, l);
+  if (ed.tipo === 'asesor') {
+    const h = leer(ed.hospedaje), a = leer(ed.alimentacion), zonas = ed.zonas.filter(zonaDe);
+    if (!zonas.length) return malEn('Asigne al menos una zona.');
+    if (h === null) return malEn('Revise el monto de hospedaje.', 'a-hos');
+    if (a === null) return malEn('Revise el monto de alimentación.', 'a-ali');
+    return {id, nombre: n, zonas, hospedaje: h / 100, alimentacion: a / 100, hospUltimo: !!ed.hospUltimo, alimRegreso: !!ed.alimRegreso, domingos: !!ed.domingos};
+  }
+  const b = ed.base.trim(); if (!b) return malEn('Escriba la ciudad de salida y regreso.', 'z-base');
+  if (!ed.cs.length) return malEn('Agregue al menos una ciudad.', 'z-mas');
+  const vistos = [plano(b)], nombres = {'@': '@'}, pasajes = {};
+  for (const c of ed.cs) {
+    const t = c.n.trim().replace(/[|@]/g, ' ');
+    if (!t.trim()) return malEn('Hay una ciudad sin nombre.', 'z-c-' + c.k);
+    if (vistos.includes(plano(t))) return malEn('La ciudad ' + t + ' está repetida.', 'z-c-' + c.k);
+    vistos.push(plano(t)); nombres[c.k] = t;
+  }
+  for (const [p, v] of Object.entries(ed.ps)) {
+    const [x, y] = p.split('|'); if (!nombres[x] || !nombres[y] || !String(v).trim()) continue;
+    const m = leer(v); if (m === null) return malEn('Revise el pasaje entre ' + (x === '@' ? b : nombres[x]) + ' y ' + (y === '@' ? b : nombres[y]) + '.', document.querySelector(`[data-pa="${p}"]`)?.id);
+    pasajes[nombres[x] + '|' + nombres[y]] = m / 100;
+  }
+  return {id, nombre: n, base: b, ciudades: ed.cs.map(c => nombres[c.k]), pasajes};
+}
+async function guardarCfg(nueva, boton, listo) {
+  const r = await ocupado(boton, () => mandar({accion: 'guardar', config: nueva, version}));
+  if (r.ok) { usar(r); ed = null; avisar(listo); ir('admin'); return; }
+  if (r.error === 'version') { usar(r); return avisar('Otra persona modificó la configuración. Revise y presione Guardar otra vez.'); }
+  if (r.error === 'codigo') { codigo = ''; recuperado = ed; ed = null; mostrar(); return avisar('El código cambió. Ingrese nuevamente.'); }
+  avisar(problema(r));
+}
+$('ed-si').onclick = () => {
+  const x = armar(); if (!x) return;
+  const n = copia(cfg), l = n[ed.tipo === 'zona' ? 'zonas' : 'asesores'], i = l.findIndex(q => q.id === x.id);
+  if (i < 0) l.push(x); else l[i] = x;
+  guardarCfg(n, $('ed-si'), 'Se guardaron los cambios de ' + x.nombre + '.');
+};
+function pedirBorrado() {
+  const z = ed.tipo === 'zona', solo = z ? cfg.asesores.filter(a => a.zonas.length === 1 && a.zonas[0] === ed.id) : [];
+  if (solo.length) return avisar('Primero asigne otra zona a ' + solo.map(a => a.nombre).join(', ') + '.');
+  const n = cfg[z ? 'zonas' : 'asesores'].find(x => x.id === ed.id).nombre;
+  $('conf-t').textContent = '¿Eliminar ' + n + '?';
+  $('conf-d').textContent = z ? 'Se borrarán sus ciudades y pasajes, y dejará de figurar en los asesores que la tienen asignada.' : 'Dejará de aparecer en la pantalla de inicio.';
+  $('conf').showModal();
+}
+$('conf-no').onclick = () => $('conf').close();
+$('conf-si').onclick = async () => {
+  const n = copia(cfg), id = ed.id, nombre = ed.nombre;
+  if (ed.tipo === 'zona') { n.zonas = n.zonas.filter(z => z.id !== id); for (const a of n.asesores) a.zonas = a.zonas.filter(z => z !== id); }
+  else n.asesores = n.asesores.filter(a => a.id !== id);
+  await guardarCfg(n, $('conf-si'), 'Se eliminó ' + nombre + '.'); if ($('conf').open) $('conf').close();
+};
+
+// ---------- Arranque: primero la copia guardada, luego la configuración actual ----------
+if (!PRUEBA) { const c = LS.leer(COPIA); if (c) { cfg = c.config || copia(INICIAL); version = c.version; fechaCfg = c.fecha || ''; } }
+if (cfg) mostrar(); else $('asesores').innerHTML = '<p class="nota">Cargando...</p>';
+cargar();
 }</script>
 </body></html>
