@@ -55,6 +55,8 @@ header p{margin:6px 0 0;font-size:17px}
 .chk input{width:26px;height:26px;margin:0;accent-color:var(--navy)}
 .cd{display:grid;grid-template-columns:1fr repeat(3,48px);gap:6px;margin-bottom:8px}.cd button{padding:0;display:grid;place-items:center}
 .mc{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:4px}
+h3{font-size:18px;line-height:1.25;margin:22px 0 10px}.caja{border:2px solid var(--navy);border-radius:10px;padding:4px 14px 10px;margin-top:10px}.caja h3:first-child{margin:12px 0 0}
+select.campo{appearance:auto}
 fieldset{border:0;border-top:2px solid var(--line);margin:0;padding:12px 0 16px}
 legend{font-weight:800;padding:0 10px 0 0}
 .ps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px 22px}
@@ -149,12 +151,18 @@ dialog h2{margin:0 0 14px}
 .otra{display:grid;grid-template-columns:1fr auto;gap:8px;margin:18px 0 14px}
 .otra label{grid-column:1/-1;font-weight:600}
 .otra input{min-height:50px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 12px}
-#aviso{position:fixed;left:16px;right:16px;bottom:104px;max-width:588px;margin:auto;background:var(--navy);color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#aviso{position:fixed;left:16px;right:16px;bottom:104px;max-width:588px;margin:auto;background:var(--navy);color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 14px 18px;display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;justify-content:flex-end;overflow:hidden;z-index:5}
+#aviso-txt{flex:1 1 170px}
+#aviso:has(#aviso-btn:not([hidden])) #aviso-txt{flex-basis:100%}
+/* La barra se llena y, al completarse, el aviso desaparece */
+#aviso i{position:absolute;left:0;right:0;bottom:0;height:6px;background:#ffffff38}
+#aviso i::after{content:"";display:block;height:100%;background:var(--rojo);transform-origin:left;animation:llenar 9s linear both!important}
+@keyframes llenar{from{transform:scaleX(0)}}
 #aviso button{flex:none;background:none;border-color:#fff;color:#fff;font-weight:800;min-height:44px}
 </style>
 <div class="pie" id="pie-ed" hidden><div class="in"><button id="ed-no" style="background:none;border-color:#ffffff80;font-weight:600">Cancelar</button><button id="ed-si" style="flex:1">Guardar</button></div></div>
 <div class="pie" id="pie" hidden><div class="in"><div><span>Total a abonar</span><b id="total"></b></div><button id="enviar">Enviar PDF</button></div></div>
-<div id="aviso" role="status" hidden><span id="aviso-txt"></span><button id="aviso-btn"></button></div>
+<div id="aviso" role="status" hidden><span id="aviso-txt"></span><button id="aviso-btn"></button><button id="aviso-ok">OK</button><i aria-hidden="true"></i></div>
 <dialog id="conf" aria-labelledby="conf-t"><div><h2 id="conf-t"></h2><p id="conf-d" style="margin:0 0 18px"></p><button id="conf-si" style="width:100%;background:var(--boton);border-color:var(--boton);color:#fff;font-weight:800;min-height:54px">Eliminar</button><button id="conf-no" class="gris" style="margin-top:10px;border-color:transparent">Cancelar</button></div></dialog>
 <dialog id="hoja" aria-labelledby="hoja-t"><div>
 <h2 id="hoja-t"></h2><div class="ops" id="ops"></div>
@@ -189,16 +197,16 @@ dialog h2{margin:0 0 14px}
 const SERVIDOR = '';
 // ======================
 // Datos con los que arranca la página. Después se cambian desde el panel de administrador, no aquí.
-// Zonas: ciudades de la más cercana a la más lejana. Pasajes: '@' es la ciudad de salida y regreso; valen de ida y de vuelta.
+// Zonas: ciudades de la más cercana a la más lejana. Pasajes: valen de ida y de vuelta.
 const INICIAL = {
   asesores: [
-    {id: 'marina', nombre: 'Marina', zonas: ['norte-chico', 'sur-chico'], hospedaje: 60, alimentacion: 40, hospUltimo: false, alimRegreso: true, domingos: true}
+    {id: 'marina', nombre: 'Marina', ciudad: 'Lima', zonas: ['norte-chico', 'sur-chico'], hospedaje: 60, alimentacion: 40, hospUltimo: false, alimRegreso: true, domingos: true}
   ],
   zonas: [
     {id: 'norte-chico', nombre: 'Norte Chico', base: 'Lima', ciudades: ["Chancay", "Huaral", "Huacho", "Barranca", "Huaraz", "Chimbote"],
-     pasajes: {"@|Chancay": 10, "Chancay|Chimbote": 60, "Chimbote|Huaraz": 40, "Huaraz|Barranca": 60, "Chimbote|Barranca": 30, "Barranca|Huacho": 10, "@|Huacho": 25, "@|Barranca": 35, "@|Chimbote": 70, "@|Huaraz": 65, "Huacho|Chimbote": 40, "Huacho|Huaraz": 70}},
+     pasajes: {"Lima|Chancay": 10, "Chancay|Chimbote": 60, "Chimbote|Huaraz": 40, "Huaraz|Barranca": 60, "Chimbote|Barranca": 30, "Barranca|Huacho": 10, "Lima|Huacho": 25, "Lima|Barranca": 35, "Lima|Chimbote": 70, "Lima|Huaraz": 65, "Huacho|Chimbote": 40, "Huacho|Huaraz": 70}},
     {id: 'sur-chico', nombre: 'Sur Chico', base: 'Lima', ciudades: ["Mala", "Cañete", "Chincha", "Pisco", "Ica", "Nazca"],
-     pasajes: {"@|Cañete": 20, "Cañete|Chincha": 5, "Chincha|Pisco": 15, "Pisco|Ica": 10, "Ica|Nazca": 15, "@|Ica": 40, "@|Chincha": 25, "@|Pisco": 40, "@|Nazca": 55, "Cañete|Pisco": 20, "Cañete|Ica": 30, "Cañete|Nazca": 45, "Chincha|Ica": 25, "Chincha|Nazca": 40, "Pisco|Nazca": 25}}
+     pasajes: {"Lima|Cañete": 20, "Cañete|Chincha": 5, "Chincha|Pisco": 15, "Pisco|Ica": 10, "Ica|Nazca": 15, "Lima|Ica": 40, "Lima|Chincha": 25, "Lima|Pisco": 40, "Lima|Nazca": 55, "Cañete|Pisco": 20, "Cañete|Ica": 30, "Cañete|Nazca": 45, "Chincha|Ica": 25, "Chincha|Nazca": 40, "Pisco|Nazca": 25}}
   ]
 };
 const enClaude = !!window.claude?.use, PRUEBA = !SERVIDOR || enClaude;
@@ -215,6 +223,7 @@ const deIso = s => { const [a, m, d] = s.split('-').map(Number); return new Date
 const soles = c => (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 // Devuelve céntimos, o null si está vacío o mal escrito
 const leer = t => { const s = String(t ?? '').trim().replace(',', '.'); return /^\d{1,5}(\.\d{1,2})?$/.test(s) ? Math.round(+s * 100) : null; };
+const plano = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 const vacio = () => ({ciudad: '', no: false, pasaje: '', tramo: ''}); // pasaje: solo si la tarifa no tiene ese tramo
 const nuevo = () => ({zona: '', ini: '', fin: '', dias: {}}); // dias: una entrada por fecha; ciudad '@' = regreso
 const MAX = 31;
@@ -222,7 +231,7 @@ const MAX = 31;
 let cfg = null, version = 0, fechaCfg = '', as = null, e = nuevo();
 const zonaDe = id => cfg.zonas.find(z => z.id === id);
 const zAct = () => zonaDe(e.zona);
-const base = () => zAct()?.base || 'Lima';
+const base = () => as.ciudad; // donde reside el asesor: de ahí sale y ahí regresa
 const nom = c => c === '@' ? base() : c;
 const clave = () => 'cronograma-viaje-v3-' + as.id;
 function abrirBorrador() {
@@ -241,6 +250,7 @@ function abrirBorrador() {
 function ajustarZona() {
   if (e.zona && !as.zonas.includes(e.zona)) { e.zona = ''; e.dias = {}; }
   if (!e.zona && as.zonas.length === 1) e.zona = as.zonas[0];
+  for (const d of Object.values(e.dias)) if (d.ciudad && d.ciudad !== '@' && plano(d.ciudad) === plano(base())) d.ciudad = '@';
 }
 const guardarBorrador = () => { try { localStorage.setItem(clave(), JSON.stringify(e)); } catch {} };
 
@@ -254,7 +264,9 @@ const rango = (x, y) => {
 const cuantos = n => n + (n === 1 ? ' día' : ' días');
 const nombre = i => LARGO[deIso(i).getDay()] + ' ' + deIso(i).getDate();
 
-const tarifa = (a, b) => { const p = zAct()?.pasajes || {}; return a === b ? 0 : p[a + '|' + b] ?? p[b + '|' + a]; };
+const pasaje = (z, a, b) => z.pasajes[a + '|' + b] ?? z.pasajes[b + '|' + a]
+  ?? Object.entries(z.pasajes).find(([k]) => [plano(a + '|' + b), plano(b + '|' + a)].includes(plano(k)))?.[1]; // sin fijarse en tildes ni mayúsculas
+const tarifa = (a, b) => a === b ? 0 : zAct() && pasaje(zAct(), nom(a), nom(b));
 const cent = x => Math.round(x * 100);
 // Montos de cada día con ciudad. El primer tramo parte de la ciudad de salida y el último día suma el regreso
 function plan() {
@@ -313,10 +325,14 @@ function pintar() {
 
 let reloj, accion;
 function avisar(txt, boton, fn) {
-  clearTimeout(reloj); $('aviso-txt').textContent = txt; $('aviso-btn').textContent = boton || 'Cerrar'; accion = fn || null;
-  $('aviso').hidden = false; reloj = setTimeout(() => $('aviso').hidden = true, 9000);
+  clearTimeout(reloj); $('aviso').hidden = true; $('aviso-txt').textContent = txt; accion = fn || null;
+  $('aviso-btn').hidden = !fn; $('aviso-btn').textContent = boton || '';
+  void $('aviso').offsetWidth; // reinicia la barra
+  $('aviso').hidden = false; reloj = setTimeout(cerrarAviso, 9000);
 }
-$('aviso-btn').onclick = () => { $('aviso').hidden = true; accion?.(); };
+function cerrarAviso() { clearTimeout(reloj); $('aviso').hidden = true; }
+$('aviso-ok').onclick = cerrarAviso;
+$('aviso-btn').onclick = () => { cerrarAviso(); accion?.(); };
 function conDeshacer(txt, cambio) { const antes = JSON.stringify(e); cambio(); pintar(); avisar(txt, 'Deshacer', () => { e = JSON.parse(antes); pintar(); }); }
 
 $('zona').onclick = ev => {
@@ -354,14 +370,13 @@ $('cal-no').onclick = () => $('cal').close();
 $('cal').onclick = ev => { if (ev.target === $('cal')) $('cal').close(); };
 $('fechas').onclick = () => abrirCal(e.ini, e.fin, (a, b) => { e.ini = a; e.fin = b; ponerRegreso(); $('err-dias').hidden = true; pintar(); });
 
-const plano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 let abierto = '';
 $('dias').onclick = ev => {
   const b = ev.target.closest('[data-dia]'); if (!b) return;
   if (!e.zona) return falla('Primero seleccione la zona de viaje.', $('zona'));
   abierto = b.dataset.dia;
   $('hoja-t').textContent = (deIso(abierto).getDay() ? 'Ciudad de trabajo del ' : 'Ciudad de permanencia del ') + nombre(abierto);
-  $('ops').innerHTML = ['@', ...zAct().ciudades].map((c, n) => `<button data-c="${esc(c)}" aria-pressed="${c === dia(abierto).ciudad}">${n ? esc(c) : 'Regreso a ' + esc(base())}</button>`).join('');
+  $('ops').innerHTML = ['@', ...zAct().ciudades.filter(c => plano(c) !== plano(base()))].map((c, n) => `<button data-c="${esc(c)}" aria-pressed="${c === dia(abierto).ciudad}">${n ? esc(c) : 'Regreso a ' + esc(base())}</button>`).join('');
   $('otra-in').value = ''; $('hoja').showModal(); $('hoja').scrollTop = 0;
 };
 const elegir = c => { if (c) Object.assign(dia(abierto), {ciudad: c, no: false, auto: false}); else e.dias[abierto] = {...vacio(), no: true}; $('hoja').close(); $('err-dias').hidden = true; pintar(); document.querySelector(`[data-dia="${abierto}"]`)?.focus({preventScroll: true}); };
@@ -490,8 +505,17 @@ const PROBLEMA = {
 const problema = x => PROBLEMA[x.error] || x.detalle || 'No se pudo completar la acción. Inténtelo nuevamente.';
 async function mandar(p) { try { return await pedir({...p, codigo: p.codigo ?? codigo}); } catch { return {ok: false, error: 'red'}; } }
 
+// Antes la ciudad de salida era de la zona ('@' en los pasajes); ahora es la residencia de cada asesor
+function normal(c) {
+  for (const z of c.zonas) {
+    const p = {}; for (const [k, v] of Object.entries(z.pasajes)) p[k.split('|').map(x => x === '@' ? z.base || 'Lima' : x).join('|')] = v;
+    z.pasajes = p;
+  }
+  for (const a of c.asesores) a.ciudad ||= c.zonas.find(z => z.id === a.zonas[0])?.base || 'Lima';
+  return c;
+}
 function usar(r) {
-  cfg = r.config || copia(INICIAL); version = r.version; fechaCfg = r.fecha || '';
+  cfg = normal(r.config || copia(INICIAL)); version = r.version; fechaCfg = r.fecha || '';
   if (!PRUEBA) LS.poner(COPIA, {config: r.config, version, fecha: fechaCfg});
 }
 async function cargar() {
@@ -564,28 +588,39 @@ $('f-cod').onsubmit = async ev => {
   if (!r.ok) return errorEn('cod2-err', problema(r));
   codigo = a; $('cod1').value = $('cod2').value = ''; $('det-cod').open = false; pintarEstado(); avisar('Se cambió el código de administrador.');
 };
-const pares = z => { const c = ['@', ...z.ciudades], r = []; c.forEach((a, i) => c.slice(i + 1).forEach(b => r.push([a, b]))); return r; };
-const faltan = z => pares(z).filter(([a, b]) => (z.pasajes[a + '|' + b] ?? z.pasajes[b + '|' + a]) === undefined).length;
+// Ciudades desde las que se sale hacia una zona: donde residen sus asesores
+const salidas = (z, l = cfg.asesores) => [...new Set(l.filter(a => a.zonas.includes(z.id)).map(a => a.ciudad))].filter(s => !z.ciudades.some(c => plano(c) === plano(s)));
+function faltan(z) {
+  let n = 0; const c = z.ciudades;
+  for (const s of salidas(z)) for (const b of c) if (pasaje(z, s, b) === undefined) n++;
+  c.forEach((a, i) => c.slice(i + 1).forEach(b => { if (pasaje(z, a, b) === undefined) n++; }));
+  return n;
+}
 function pintarPanel() {
-  $('l-asesores').innerHTML = cfg.asesores.map(a => fila('admin-asesor-' + a.id, a.nombre, a.zonas.map(z => zonaDe(z).nombre).join(' y ') + '. Hospedaje S/ ' + soles(cent(a.hospedaje)) + ', alimentación S/ ' + soles(cent(a.alimentacion)))).join('');
+  $('l-asesores').innerHTML = cfg.asesores.map(a => fila('admin-asesor-' + a.id, a.nombre, 'Reside en ' + a.ciudad + '. ' + a.zonas.map(z => zonaDe(z).nombre).join(' y ') + '. Hospedaje S/ ' + soles(cent(a.hospedaje)) + ', alimentación S/ ' + soles(cent(a.alimentacion)))).join('');
   $('l-zonas').innerHTML = cfg.zonas.map(z => { const f = faltan(z); return fila('admin-zona-' + z.id, z.nombre, z.ciudades.length + (z.ciudades.length === 1 ? ' ciudad' : ' ciudades') + (f ? (f === 1 ? '. Falta 1 pasaje' : '. Faltan ' + f + ' pasajes') : '. Pasajes completos')); }).join('');
   $('ult').textContent = fechaCfg ? 'Última modificación: ' + fechaTxt(fechaCfg) : '';
 }
-$('mas-asesor').onclick = () => cfg.zonas.length ? ir('admin-asesor-nuevo') : avisar('Primero agregue una zona.');
+$('mas-asesor').onclick = () => ir('admin-asesor-nuevo');
 $('mas-zona').onclick = () => ir('admin-zona-nuevo');
 
-let recuperado = null, serie = 0;
+let recuperado = null, serie = 0, zn = null; // zn: zona que se está editando, sola o dentro del asesor
+const CIUDADES = ['Abancay','Arequipa','Ayacucho','Cajamarca','Cerro de Pasco','Chachapoyas','Chiclayo','Chimbote','Cusco','Huancavelica','Huancayo','Huánuco','Huaraz','Ica','Iquitos','Juliaca','Lima','Moquegua','Moyobamba','Piura','Pucallpa','Puerto Maldonado','Puno','Tacna','Trujillo','Tumbes'];
+const conocidas = extra => { const r = []; for (const c of [...CIUDADES, ...cfg.asesores.map(a => a.ciudad), ...cfg.zonas.flatMap(z => z.ciudades), ...(ed?.nuevas || []).flatMap(z => z.ciudades), extra]) if (c && !r.some(x => plano(x) === plano(c))) r.push(c); return r.sort((a, b) => a.localeCompare(b, 'es')); };
+const canon = t => { const c = t.replace(/[|@]/g, ' ').trim(); return conocidas().find(x => plano(x) === plano(c)) || (c && c[0].toUpperCase() + c.slice(1)); };
+// Las ciudades llevan una clave interna para que cambiar un nombre no pierda sus pasajes; las de salida, 's:' + nombre
+function abrirZona(de) {
+  const cs = (de?.ciudades || []).map(n => ({k: 'c' + ++serie, n})), k = n => cs.find(c => c.n === n)?.k || 's:' + n, ps = {};
+  for (const [p, v] of Object.entries(de?.pasajes || {})) ps[p.split('|').map(k).join('|')] = String(v);
+  return {id: de?.id || '', nombre: de?.nombre || '', base: de?.base || '', cs, ps};
+}
 function editar(tipo, id) {
   const de = id === 'nuevo' ? null : cfg[tipo === 'zona' ? 'zonas' : 'asesores'].find(q => q.id === id);
   if (id !== 'nuevo' && !de) return ir('admin');
   if (recuperado) { ed = recuperado; recuperado = null; }
-  else if (tipo === 'asesor') ed = de ? {...copia(de), hospedaje: String(de.hospedaje), alimentacion: String(de.alimentacion), tipo} : {tipo, id: '', nombre: '', zonas: [], hospedaje: '60', alimentacion: '40', hospUltimo: false, alimRegreso: true, domingos: true};
-  else {
-    // Las ciudades llevan una clave interna para que cambiar un nombre no pierda sus pasajes
-    const cs = (de?.ciudades || []).map(n => ({k: 'c' + ++serie, n})), k = n => n === '@' ? '@' : cs.find(c => c.n === n)?.k, ps = {};
-    for (const [p, v] of Object.entries(de?.pasajes || {})) { const [a, b] = p.split('|').map(k); if (a && b) ps[a + '|' + b] = String(v); }
-    ed = {tipo, id: de?.id || '', nombre: de?.nombre || '', base: de?.base || 'Lima', cs, ps};
-  }
+  else if (tipo === 'asesor') ed = {...(de ? {...copia(de), hospedaje: String(de.hospedaje), alimentacion: String(de.alimentacion)} : {id: '', nombre: '', ciudad: '', zonas: [], hospedaje: '60', alimentacion: '40', hospUltimo: false, alimRegreso: true, domingos: true}), tipo, nuevas: [], zn: null, otra: false};
+  else ed = {...abrirZona(de), tipo};
+  zn = tipo === 'zona' ? ed : ed.zn;
   $('pie-ed').hidden = false; tipo === 'asesor' ? pintarAsesor() : pintarZona();
 }
 const casilla = (id, t, v) => `<label class="chk"><input type="checkbox" id="${id}"${v ? ' checked' : ''}><span>${esc(t)}</span></label>`;
@@ -593,106 +628,150 @@ const borrarBtn = t => ed.id ? `<button type="button" class="gris" id="ed-borrar
 function pintarAsesor() {
   $('editor').innerHTML = `<h2>${ed.id ? 'Editar asesor' : 'Nuevo asesor'}</h2>
     <label class="l" for="a-nom">Nombre</label><input class="campo" id="a-nom" maxlength="40" autocomplete="off" value="${esc(ed.nombre)}">
-    <h2>Zonas asignadas</h2>${cfg.zonas.map(z => casilla('a-z-' + z.id, z.nombre, ed.zonas.includes(z.id))).join('')}
+    <label class="l" for="a-ciu">Ciudad donde reside</label><select class="campo" id="a-ciu"></select>
+    <input class="campo" id="a-ciu2" maxlength="28" autocomplete="off" placeholder="Escriba la ciudad" aria-label="Otra ciudad de residencia" style="margin-top:8px" value="${ed.otra ? esc(ed.ciudad) : ''}"${ed.otra ? '' : ' hidden'}>
+    <p class="nota" style="margin:8px 0 0">Los viajes salen de esta ciudad y regresan a ella.</p>
+    <h2>Zonas asignadas</h2><div id="a-zs"></div>
     <h2>Montos predeterminados</h2><div class="dos"><div><label class="l" for="a-hos" style="margin-top:0">Hospedaje por noche (S/)</label><input class="campo" id="a-hos" inputmode="decimal" maxlength="8" autocomplete="off" value="${esc(ed.hospedaje)}"></div>
     <div><label class="l" for="a-ali" style="margin-top:0">Alimentación por día (S/)</label><input class="campo" id="a-ali" inputmode="decimal" maxlength="8" autocomplete="off" value="${esc(ed.alimentacion)}"></div></div>
-    <p class="nota" style="margin:10px 0 0">Los pasajes se editan en cada zona.</p>
     <h2>Reglas</h2>${casilla('a-r1', 'Pagar hospedaje el último día, aunque regrese', ed.hospUltimo)}${casilla('a-r2', 'Pagar alimentación el día que solo regresa', ed.alimRegreso)}${casilla('a-r3', 'Pagar hospedaje y alimentación los domingos', ed.domingos)}
     <p class="err" id="ed-err" role="alert" hidden></p>${borrarBtn('Eliminar asesor')}`;
+  pintarResidencia(); pintarZonasDelAsesor();
+}
+function pintarResidencia() {
+  $('a-ciu').innerHTML = `<option value="">Seleccione una ciudad</option>${conocidas(ed.otra ? '' : ed.ciudad).map(c => `<option${!ed.otra && plano(c) === plano(ed.ciudad) ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="+"${ed.otra ? ' selected' : ''}>Otra ciudad</option>`;
+}
+function pintarZonasDelAsesor() {
+  const l = [...cfg.zonas, ...ed.nuevas];
+  $('a-zs').innerHTML = l.map(z => casilla('a-z-' + z.id, z.nombre + (ed.nuevas.includes(z) ? ' (nueva)' : ''), ed.zonas.includes(z.id))).join('')
+    + (zn ? `<div class="caja"><h3>Nueva zona</h3>${campoZona()}<p class="err" id="zn-err" role="alert" hidden></p><button type="button" class="pri" id="zn-si" style="margin-top:14px">Agregar esta zona</button><button type="button" class="gris" id="zn-no" style="margin-top:8px;border-color:transparent">Descartar zona</button></div>`
+      : `<button type="button" class="suave" id="zn-mas" style="margin-top:8px">Crear una zona nueva</button>`)
+    + '<p class="nota" style="margin:10px 0 0">Los pasajes de las zonas existentes se editan en Zonas y pasajes.</p>';
+  if (zn) pintarCiudades();
 }
 const SVG = d => `<svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-function pintarZona() {
-  $('editor').innerHTML = `<h2>${ed.id ? 'Editar zona' : 'Nueva zona'}</h2>
-    <label class="l" for="z-nom">Nombre de la zona</label><input class="campo" id="z-nom" maxlength="40" autocomplete="off" value="${esc(ed.nombre)}">
-    <label class="l" for="z-base">Ciudad de salida y regreso</label><input class="campo" id="z-base" maxlength="28" autocomplete="off" value="${esc(ed.base)}">
-    <h2>Ciudades</h2><p class="nota">Ordene de la más cercana a la más lejana.</p><div id="z-cs"></div>
+const campoZona = () => `<label class="l" for="z-nom">Nombre de la zona</label><input class="campo" id="z-nom" maxlength="40" autocomplete="off" value="${esc(zn.nombre)}">
+    <h3>Ciudades</h3><p class="nota">Ordene de la más cercana a la más lejana.</p><div id="z-cs"></div>
     <div class="mc"><input class="campo" id="z-mas" maxlength="28" autocomplete="off" placeholder="Nueva ciudad" aria-label="Nueva ciudad"><button type="button" id="z-ag">Agregar</button></div>
-    <h2>Pasajes en soles</h2><p class="nota">Cada monto vale de ida y de vuelta. Si deja uno vacío, el asesor lo escribirá en su cronograma.</p><div id="z-ps"></div>
-    <p class="err" id="ed-err" role="alert" hidden></p>${borrarBtn('Eliminar zona')}`;
+    <h3>Pasajes en soles</h3><p class="nota">Cada monto vale de ida y de vuelta. Si deja uno vacío, el asesor lo escribirá en su cronograma.</p><div id="z-ps"></div>`;
+function pintarZona() {
+  const q = cfg.asesores.filter(a => a.zonas.includes(ed.id)).map(a => a.nombre + ' (' + a.ciudad + ')');
+  $('editor').innerHTML = `<h2>${ed.id ? 'Editar zona' : 'Nueva zona'}</h2><p class="nota">${ed.id ? (q.length ? 'Asignada a: ' + esc(q.join(', ')) + '.' : 'Sin asesores asignados.') : 'Después de guardarla, asígnela desde el perfil del asesor.'}</p>
+    ${campoZona()}<p class="err" id="ed-err" role="alert" hidden></p>${borrarBtn('Eliminar zona')}`;
   pintarCiudades();
 }
+// Ciudades de salida que corresponden a la zona en edición
+function salidasDe() {
+  const l = ed.tipo === 'asesor' ? [canon(ed.ciudad)] : ed.id ? cfg.asesores.filter(a => a.zonas.includes(ed.id)).map(a => a.ciudad) : [];
+  return [...new Set(l.map(x => x.trim()).filter(Boolean))].filter(s => !zn.cs.some(c => plano(c.n) === plano(s)));
+}
 function pintarCiudades() {
-  const c = ed.cs, n = c.length;
+  const c = zn.cs, n = c.length;
   $('z-cs').innerHTML = c.map((x, i) => `<div class="cd"><input class="campo" id="z-c-${x.k}" data-cn="${x.k}" maxlength="28" autocomplete="off" aria-label="Ciudad ${i + 1}" value="${esc(x.n)}">
     <button type="button" data-sube="${i}" aria-label="Subir ${esc(x.n)}"${i ? '' : ' disabled style="opacity:.3"'}>${SVG('m4 14 7-7 7 7')}</button><button type="button" data-baja="${i}" aria-label="Bajar ${esc(x.n)}"${i < n - 1 ? '' : ' disabled style="opacity:.3"'}>${SVG('m4 8 7 7 7-7')}</button><button type="button" data-saca="${i}" aria-label="Quitar ${esc(x.n)}">${SVG('m5 5 12 12M17 5 5 17')}</button></div>`).join('');
   pintarPasajes();
 }
-const llave = (a, b) => b + '|' + a in ed.ps ? b + '|' + a : a + '|' + b;
+const llave = (a, b) => b + '|' + a in zn.ps ? b + '|' + a : a + '|' + b;
 function pintarPasajes() {
-  const c = [{k: '@', n: ed.base || 'Ciudad de salida'}, ...ed.cs];
-  $('z-ps').innerHTML = ed.cs.length ? c.slice(0, -1).map((a, i) => `<fieldset><legend>Entre ${esc(a.n)} y</legend><div class="ps">${c.slice(i + 1).map(b => { const k = llave(a.k, b.k); return `<label><span>${esc(b.n)}</span>S/<input class="campo" id="z-p-${a.k === '@' ? 'b' : a.k}-${b.k}" data-pa="${k}" inputmode="decimal" maxlength="8" autocomplete="off" placeholder=" " value="${esc(ed.ps[k] ?? '')}"></label>`; }).join('')}</div></fieldset>`).join('') : '<p class="nota">Agregue ciudades para registrar los pasajes.</p>';
+  const c = zn.cs, casillas = (a, l) => `<fieldset><legend>Entre ${esc(a.n)} y</legend><div class="ps">${l.map(b => { const k = llave(a.k, b.k); return `<label><span>${esc(b.n)}</span>S/<input class="campo" data-pa="${esc(k)}" inputmode="decimal" maxlength="8" autocomplete="off" placeholder=" " value="${esc(zn.ps[k] ?? '')}"></label>`; }).join('')}</div></fieldset>`;
+  const sa = salidasDe(), falta = ed.tipo === 'asesor' ? (ed.ciudad ? '' : 'Seleccione la ciudad donde reside el asesor para registrar los pasajes de salida.') : sa.length || c.length && cfg.asesores.some(a => a.zonas.includes(ed.id)) ? '' : 'Los pasajes de salida aparecerán cuando la zona tenga un asesor asignado.';
+  $('z-ps').innerHTML = !c.length ? '<p class="nota">Agregue ciudades para registrar los pasajes.</p>'
+    : (falta ? `<p class="nota">${falta}</p>` : '') + sa.map(n => casillas({k: 's:' + n, n}, c)).join('') + c.slice(0, -1).map((a, i) => casillas(a, c.slice(i + 1))).join('');
 }
 $('editor').oninput = ev => {
   const t = ev.target, d = t.dataset; if (t.id === 'z-mas') return;
-  ed.cambio = true; t.removeAttribute('aria-invalid'); $('ed-err').hidden = true;
-  if (d.cn) { ed.cs.find(c => c.k === d.cn).n = t.value; pintarPasajes(); }
-  else if (d.pa) ed.ps[d.pa] = t.value;
-  else if (t.id === 'a-nom' || t.id === 'z-nom') ed.nombre = t.value;
-  else if (t.id === 'z-base') { ed.base = t.value; pintarPasajes(); }
+  ed.cambio = true; t.removeAttribute('aria-invalid'); $('ed-err').hidden = true; if ($('zn-err')) $('zn-err').hidden = true;
+  if (d.cn) { zn.cs.find(c => c.k === d.cn).n = t.value; pintarPasajes(); }
+  else if (d.pa) zn.ps[d.pa] = t.value;
+  else if (t.id === 'a-nom') ed.nombre = t.value;
+  else if (t.id === 'z-nom') zn.nombre = t.value;
+  else if (t.id === 'a-ciu') { ed.otra = t.value === '+'; ed.ciudad = ed.otra ? '' : t.value; $('a-ciu2').hidden = !ed.otra; $('a-ciu2').value = ''; if (ed.otra) $('a-ciu2').focus(); if (zn) pintarPasajes(); }
+  else if (t.id === 'a-ciu2') { ed.ciudad = t.value; if (zn) pintarPasajes(); }
   else if (t.id === 'a-hos') ed.hospedaje = t.value;
   else if (t.id === 'a-ali') ed.alimentacion = t.value;
   else if (t.id === 'a-r1') ed.hospUltimo = t.checked;
   else if (t.id === 'a-r2') ed.alimRegreso = t.checked;
   else if (t.id === 'a-r3') ed.domingos = t.checked;
-  else if (t.id.startsWith('a-z-')) { const z = t.id.slice(4); ed.zonas = cfg.zonas.map(q => q.id).filter(q => q === z ? t.checked : ed.zonas.includes(q)); }
+  else if (t.id.startsWith('a-z-')) { const z = t.id.slice(4); ed.zonas = [...cfg.zonas, ...ed.nuevas].map(q => q.id).filter(q => q === z ? t.checked : ed.zonas.includes(q)); }
 };
 function agregarCiudad() {
   const n = $('z-mas').value.trim(); if (!n) return $('z-mas').focus();
-  if ([ed.base, ...ed.cs.map(c => c.n)].some(x => plano(x) === plano(n))) return avisar(n + ' ya figura en la zona.');
-  ed.cs.push({k: 'c' + ++serie, n}); ed.cambio = true; $('z-mas').value = ''; pintarCiudades(); $('z-mas').focus();
+  if (zn.cs.map(c => c.n).some(x => plano(x) === plano(n))) return avisar(n + ' ya figura en la zona.');
+  zn.cs.push({k: 'c' + ++serie, n}); ed.cambio = true; $('z-mas').value = ''; pintarCiudades(); $('z-mas').focus();
 }
 $('editor').onkeydown = ev => { if (ev.key === 'Enter' && ev.target.id === 'z-mas') { ev.preventDefault(); agregarCiudad(); } };
 $('editor').onclick = ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'z-ag') return agregarCiudad();
   if (b.id === 'ed-borrar') return pedirBorrado();
-  const mueve = (i, j) => { const c = ed.cs; [c[i], c[j]] = [c[j], c[i]]; ed.cambio = true; pintarCiudades(); };
+  if (b.id === 'zn-mas') { zn = ed.zn = abrirZona(); ed.cambio = true; pintarZonasDelAsesor(); return $('z-nom').focus(); }
+  if (b.id === 'zn-si') return void sumarZona();
+  if (b.id === 'zn-no') { const g = zn, de = ed; zn = ed.zn = null; pintarZonasDelAsesor(); if (g.nombre || g.cs.length) avisar('Se descartó la zona.', 'Deshacer', () => { if (ed === de) { zn = ed.zn = g; pintarZonasDelAsesor(); } }); return; }
+  const mueve = (i, j) => { const c = zn.cs; [c[i], c[j]] = [c[j], c[i]]; ed.cambio = true; pintarCiudades(); };
   if (d.sube) mueve(+d.sube, d.sube - 1); else if (d.baja) mueve(+d.baja, +d.baja + 1);
-  else if (d.saca) { const i = +d.saca, x = ed.cs[i], de = ed; ed.cs.splice(i, 1); ed.cambio = true; pintarCiudades(); avisar('Se quitó ' + (x.n || 'la ciudad') + '.', 'Deshacer', () => { if (ed === de) { ed.cs.splice(i, 0, x); pintarCiudades(); } }); }
+  else if (d.saca) { const i = +d.saca, x = zn.cs[i], de = zn; zn.cs.splice(i, 1); ed.cambio = true; pintarCiudades(); avisar('Se quitó ' + (x.n || 'la ciudad') + '.', 'Deshacer', () => { if (zn === de) { zn.cs.splice(i, 0, x); pintarCiudades(); } }); }
 };
 $('ed-no').onclick = () => ir('admin');
 const nuevoId = (n, l) => { const b = plano(n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'registro'; let i = b, k = 2; while (i === 'nuevo' || l.some(x => x.id === i)) i = b + '-' + k++; return i; };
-const malEn = (t, id) => { errorEn('ed-err', t); avisar(t); const x = id && $(id); if (x) { x.setAttribute('aria-invalid', 'true'); x.focus(); } return null; };
+const malEn = (t, id, caja = 'ed-err') => { errorEn(caja, t); avisar(t); const x = typeof id === 'string' ? $(id) : id; if (x) { x.setAttribute('aria-invalid', 'true'); x.focus(); } return null; };
 
-// Devuelve el registro listo para guardar, o null si falta algo
-function armar() {
-  const l = cfg[ed.tipo === 'zona' ? 'zonas' : 'asesores'], n = ed.nombre.trim(), que = ed.tipo === 'zona' ? 'z-nom' : 'a-nom';
-  if (!n) return malEn('Escriba el nombre.', que);
-  if (l.some(x => x.id !== ed.id && plano(x.nombre) === plano(n))) return malEn('Ya existe un registro con ese nombre.', que);
-  const id = ed.id || nuevoId(n, l);
-  if (ed.tipo === 'asesor') {
-    const h = leer(ed.hospedaje), a = leer(ed.alimentacion), zonas = ed.zonas.filter(zonaDe);
-    if (!zonas.length) return malEn('Asigne al menos una zona.');
-    if (h === null) return malEn('Revise el monto de hospedaje.', 'a-hos');
-    if (a === null) return malEn('Revise el monto de alimentación.', 'a-ali');
-    return {id, nombre: n, zonas, hospedaje: h / 100, alimentacion: a / 100, hospUltimo: !!ed.hospUltimo, alimRegreso: !!ed.alimRegreso, domingos: !!ed.domingos};
-  }
-  const b = ed.base.trim(); if (!b) return malEn('Escriba la ciudad de salida y regreso.', 'z-base');
-  if (!ed.cs.length) return malEn('Agregue al menos una ciudad.', 'z-mas');
-  const vistos = [plano(b)], nombres = {'@': '@'}, pasajes = {};
-  for (const c of ed.cs) {
-    const t = c.n.trim().replace(/[|@]/g, ' ');
-    if (!t.trim()) return malEn('Hay una ciudad sin nombre.', 'z-c-' + c.k);
-    if (vistos.includes(plano(t))) return malEn('La ciudad ' + t + ' está repetida.', 'z-c-' + c.k);
+// Devuelve la zona en edición lista para guardar, o null si falta algo
+function armarZona() {
+  const l = [...cfg.zonas, ...(ed.nuevas || [])], n = zn.nombre.trim(), mal = (t, id) => malEn(t, id, ed.tipo === 'asesor' ? 'zn-err' : 'ed-err');
+  if (!n) return mal('Escriba el nombre de la zona.', 'z-nom');
+  if (l.some(x => x.id !== zn.id && plano(x.nombre) === plano(n))) return mal('Ya existe una zona con ese nombre.', 'z-nom');
+  if (!zn.cs.length) return mal('Agregue al menos una ciudad a la zona.', 'z-mas');
+  const vistos = [], nombres = {}, pasajes = {}, sa = salidasDe();
+  for (const c of zn.cs) {
+    const t = c.n.replace(/[|@]/g, ' ').trim();
+    if (!t) return mal('Hay una ciudad sin nombre.', 'z-c-' + c.k);
+    if (vistos.includes(plano(t))) return mal('La ciudad ' + t + ' está repetida.', 'z-c-' + c.k);
     vistos.push(plano(t)); nombres[c.k] = t;
   }
-  for (const [p, v] of Object.entries(ed.ps)) {
-    const [x, y] = p.split('|'); if (!nombres[x] || !nombres[y] || !String(v).trim()) continue;
-    const m = leer(v); if (m === null) return malEn('Revise el pasaje entre ' + (x === '@' ? b : nombres[x]) + ' y ' + (y === '@' ? b : nombres[y]) + '.', document.querySelector(`[data-pa="${p}"]`)?.id);
-    pasajes[nombres[x] + '|' + nombres[y]] = m / 100;
+  // En una zona existente se conservan los pasajes de otras salidas, por si se vuelve a asignar
+  const de = k => nombres[k] || (k.startsWith('s:') && (ed.tipo === 'zona' || sa.includes(k.slice(2))) ? k.slice(2) : '');
+  for (const [p, v] of Object.entries(zn.ps)) {
+    const [x, y] = p.split('|').map(de); if (!x || !y || x === y || !String(v).trim()) continue;
+    const m = leer(v); if (m === null) return mal('Revise el pasaje entre ' + x + ' y ' + y + '.', [...document.querySelectorAll('[data-pa]')].find(q => q.dataset.pa === p));
+    pasajes[x + '|' + y] = m / 100;
   }
-  return {id, nombre: n, base: b, ciudades: ed.cs.map(c => nombres[c.k]), pasajes};
+  return {id: zn.id || nuevoId(n, l), nombre: n, base: zn.base || sa[0] || 'Lima', ciudades: zn.cs.map(c => nombres[c.k]), pasajes};
 }
-async function guardarCfg(nueva, boton, listo) {
-  const r = await ocupado(boton, () => mandar({accion: 'guardar', config: nueva, version}));
-  if (r.ok) { usar(r); ed = null; avisar(listo); ir('admin'); return; }
-  if (r.error === 'version') { usar(r); return avisar('Otra persona modificó la configuración. Revise y presione Guardar otra vez.'); }
+// Zona creada dentro del perfil: queda marcada y se guarda junto con el asesor
+function sumarZona() {
+  if (!ed.ciudad.trim()) return malEn('Primero seleccione la ciudad donde reside el asesor.', ed.otra ? 'a-ciu2' : 'a-ciu', 'zn-err');
+  const z = armarZona(); if (!z) return null;
+  ed.nuevas.push(z); ed.zonas.push(z.id); zn = ed.zn = null; pintarZonasDelAsesor();
+  avisar('Zona ' + z.nombre + ' agregada. Se guardará junto con el asesor.'); return z;
+}
+function armarAsesor() {
+  const n = ed.nombre.trim();
+  if (!n) return malEn('Escriba el nombre.', 'a-nom');
+  if (cfg.asesores.some(x => x.id !== ed.id && plano(x.nombre) === plano(n))) return malEn('Ya existe un asesor con ese nombre.', 'a-nom');
+  const c = canon(ed.ciudad); if (!c) return malEn('Seleccione la ciudad donde reside.', ed.otra ? 'a-ciu2' : 'a-ciu');
+  if (zn && (zn.nombre.trim() || zn.cs.length) && !sumarZona()) return null; // zona a medio crear
+  const zonas = ed.zonas.filter(z => zonaDe(z) || ed.nuevas.some(q => q.id === z));
+  if (!zonas.length) return malEn('Asigne al menos una zona o cree una nueva.', zn ? 'z-nom' : 'zn-mas');
+  const h = leer(ed.hospedaje), a = leer(ed.alimentacion);
+  if (h === null) return malEn('Revise el monto de hospedaje.', 'a-hos');
+  if (a === null) return malEn('Revise el monto de alimentación.', 'a-ali');
+  return {id: ed.id || nuevoId(n, cfg.asesores), nombre: n, ciudad: c, zonas, hospedaje: h / 100, alimentacion: a / 100, hospUltimo: !!ed.hospUltimo, alimRegreso: !!ed.alimRegreso, domingos: !!ed.domingos};
+}
+async function guardarCfg(nueva, boton, listo, deshacer) {
+  const pone = typeof nueva === 'function', manda = () => mandar({accion: 'guardar', config: pone ? nueva(copia(cfg)) : nueva, version});
+  const va = async () => { let r = await manda(); if (pone && r.error === 'version') { usar(r); r = await manda(); } return r; };
+  const r = await (boton ? ocupado(boton, va) : va());
+  if (r.ok) { usar(r); ed = zn = null; avisar(listo, 'Deshacer', deshacer); ir('admin'); return; }
+  if (r.error === 'version') { usar(r); return avisar('Otra persona modificó la configuración. Revise e inténtelo otra vez.'); }
   if (r.error === 'codigo') { codigo = ''; recuperado = ed; ed = null; mostrar(); return avisar('El código cambió. Ingrese nuevamente.'); }
   avisar(problema(r));
 }
 $('ed-si').onclick = () => {
-  const x = armar(); if (!x) return;
+  const x = ed.tipo === 'zona' ? armarZona() : armarAsesor(); if (!x) return;
   const n = copia(cfg), l = n[ed.tipo === 'zona' ? 'zonas' : 'asesores'], i = l.findIndex(q => q.id === x.id);
+  if (ed.tipo === 'asesor') for (const z of ed.nuevas) if (x.zonas.includes(z.id) && !n.zonas.some(q => q.id === z.id)) {
+    n.zonas.push({...z, base: x.ciudad});
+  }
   if (i < 0) l.push(x); else l[i] = x;
   guardarCfg(n, $('ed-si'), 'Se guardaron los cambios de ' + x.nombre + '.');
 };
@@ -706,14 +785,22 @@ function pedirBorrado() {
 }
 $('conf-no').onclick = () => $('conf').close();
 $('conf-si').onclick = async () => {
-  const n = copia(cfg), id = ed.id, nombre = ed.nombre;
-  if (ed.tipo === 'zona') { n.zonas = n.zonas.filter(z => z.id !== id); for (const a of n.asesores) a.zonas = a.zonas.filter(z => z !== id); }
-  else n.asesores = n.asesores.filter(a => a.id !== id);
-  await guardarCfg(n, $('conf-si'), 'Se eliminó ' + nombre + '.'); if ($('conf').open) $('conf').close();
+  const id = ed.id, z = ed.tipo === 'zona', de = z ? 'zonas' : 'asesores', i = cfg[de].findIndex(x => x.id === id), x = copia(cfg[de][i]);
+  const tenian = z ? cfg.asesores.filter(a => a.zonas.includes(id)).map(a => a.id) : [];
+  const quita = n => { n[de] = n[de].filter(q => q.id !== id); if (z) for (const a of n.asesores) a.zonas = a.zonas.filter(q => q !== id); return n; };
+  const repone = n => {
+    if (n[de].some(q => q.id === id)) return n;
+    if (!z) { x.zonas = x.zonas.filter(q => n.zonas.some(w => w.id === q)); }
+    n[de].splice(i, 0, x);
+    for (const a of n.asesores) if (tenian.includes(a.id) && !a.zonas.includes(id)) a.zonas = n.zonas.map(q => q.id).filter(q => q === id || a.zonas.includes(q));
+    return n;
+  };
+  await guardarCfg(quita, $('conf-si'), 'Se eliminó ' + x.nombre + '.', () => guardarCfg(repone, null, 'Se restauró ' + x.nombre + '.'));
+  if ($('conf').open) $('conf').close();
 };
 
 // ---------- Arranque: primero la copia guardada, luego la configuración actual ----------
-if (!PRUEBA) { const c = LS.leer(COPIA); if (c) { cfg = c.config || copia(INICIAL); version = c.version; fechaCfg = c.fecha || ''; } }
+if (!PRUEBA) { const c = LS.leer(COPIA); if (c) { cfg = normal(c.config || copia(INICIAL)); version = c.version; fechaCfg = c.fecha || ''; } }
 if (cfg) mostrar(); else $('asesores').innerHTML = '<p class="nota">Cargando...</p>';
 cargar();
 }</script>
